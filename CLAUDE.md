@@ -146,7 +146,7 @@ When something breaks, or you fix something yourself, or they wish it worked dif
 
 ## Names, ports and privacy
 
-- `den` and `drop` (and ⤓ on your card, which only shows when a Den is set) send to a workspace that only exists if `GLASS_DEN_URL` is set. Without it, don't use them. ♥ Taste in the note box appears only when `GLASS_TASTE_URL` points at a server that keeps designs they like (ours is a page in our own Homebase); otherwise it isn't there.
+- `den` and `drop` (and ⤓ on your card, which only shows when a Den is set) send to a workspace that only exists if `GLASS_DEN_URL` is set. Without it, don't use them.
 
 - Your name on your card and answers comes from `GLASS_NAME` (default "Claude"). The face is Odie's, the AI it was built with; replace `glass/odie.png` with your own if you like.
 - The glass listens on `127.0.0.1:7931` (`GLASS_PORT` changes it). One glass per PC at a time.

@@ -170,7 +170,6 @@ if (found.den && found.glass) {
 //     for Claude, Antigravity, or any other AI without touching ~/.claude/settings.json.
 const wantGlass = {};
 if (found.glass && found.den) wantGlass.denUrl = url('den');
-if (found.glass && found.taste) wantGlass.tasteUrl = url('taste');
 if (Object.keys(wantGlass).length) {
   const file = path.join(found.glass, 'config.json');
   const c = readConf(file);

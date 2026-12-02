@@ -1,4 +1,4 @@
-// The glass: a see-through layer over each of Hunter's screens that Odie and he both draw on.
+// The glass: a see-through layer over each of your screens that you and your AI both draw on.
 // Clicks pass through to whatever is underneath, except on the puck or while his pen is on.
 // Odie drives it over HTTP on 127.0.0.1:7931 (tools/glass.js is the friendly way in).
 // One window per screen: Windows keeps a window to one display, so one big window loses the second screen.
@@ -18,16 +18,15 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { spawn, execFile } = require('child_process');
-// The Den and UI Taste addresses live in this glass's own config.json (tools/fit.mjs writes them), so they work under any AI app. A real environment setting still wins.
-try { const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config.json'), 'utf8')); if (c.denUrl && !process.env.GLASS_DEN_URL) process.env.GLASS_DEN_URL = c.denUrl; if (c.tasteUrl && !process.env.GLASS_TASTE_URL) process.env.GLASS_TASTE_URL = c.tasteUrl; } catch {}
+// The Den's address lives in this glass's own config.json (tools/fit.mjs writes them), so they work under any AI app. A real environment setting still wins.
+try { const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config.json'), 'utf8')); if (c.denUrl && !process.env.GLASS_DEN_URL) process.env.GLASS_DEN_URL = c.denUrl; } catch {}
 
 const PORT = Number(process.env.GLASS_PORT) || 7931;
-// Three parts are wired to our own setup and stay off unless you point them somewhere (see README, "Optional parts"):
+// Two parts are wired to our own setup and stay off unless you point them somewhere (see README, "Optional parts"):
 // GLASS_DEN_URL: a workspace that takes dropped marks (the buttons call it the Den).
 // GLASS_EAR_DIR: a local speech-to-text folder with .venv and dump_transcribe.py (ours was the Ear). Windows dictation (Win+H) works in the note box without it.
-// GLASS_TASTE_URL: a server with /api/taste that keeps designs you like (ours is a page in our own app); ♥ Taste stays hidden without it.
-const DEN_ON = !!process.env.GLASS_DEN_URL, EAR_ON = !!process.env.GLASS_EAR_DIR, TASTE_ON = !!process.env.GLASS_TASTE_URL;
-const hideOff = w => w && !w.isDestroyed() && w.webContents.executeJavaScript(`for (const id of [${[!DEN_ON && "'den'", !DEN_ON && "'t-den'", !EAR_ON && "'mic'", !TASTE_ON && "'taste'"].filter(Boolean).join(',')}]) document.getElementById(id)?.remove();`).catch(() => {});
+const DEN_ON = !!process.env.GLASS_DEN_URL, EAR_ON = !!process.env.GLASS_EAR_DIR;
+const hideOff = w => w && !w.isDestroyed() && w.webContents.executeJavaScript(`for (const id of [${[!DEN_ON && "'den'", !DEN_ON && "'t-den'", !EAR_ON && "'mic'"].filter(Boolean).join(',')}]) document.getElementById(id)?.remove();`).catch(() => {});
 // The AI's name on its cards, the puck and the note box (GLASS_NAME). Ours is Odie.
 const AI_NAME = process.env.GLASS_NAME || 'Claude';
 const DATA = path.join(__dirname, 'data');
@@ -340,7 +339,11 @@ function retop() {
 }
 setInterval(retop, 3000);
 const MIRROR_AT = path.join(DATA, 'mirror.json'), MIRROR_STATE = path.join(DATA, 'mirror-state.json');
-try { mstate = JSON.parse(fs.readFileSync(MIRROR_STATE, 'utf8')); if (mstate) delete mstate.sid; } catch {} // a saved card belongs to no chat: the next chat to speak claims it
+// His size for my card (Nov 29): he drags its corner; the card keeps his width, and his height when the reply is open.
+const MIRROR_USIZE = path.join(DATA, 'mirror-usize.json');
+let mirrorRez = null, mirrorRezTick = null;
+const mirrorUsize = () => { try { const s = JSON.parse(fs.readFileSync(MIRROR_USIZE, 'utf8')); return s && s.w ? s : null; } catch { return null; } };
+try { mstate = JSON.parse(fs.readFileSync(MIRROR_STATE, 'utf8')); if (mstate) delete mstate.sid; } catch {} // a saved card belongs to no chat: the glass may start after his first message, so the next chat to speak claims it (Nov 14: a done was dropped)
 function buildMirror() {
   const b = screen.getPrimaryDisplay().workArea;
   let at = { x: b.x + b.width - 480, y: b.y + b.height - 430 };
@@ -350,9 +353,10 @@ function buildMirror() {
   top(mirror);
   let face = '';
   try { face = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, 'odie.png')).toString('base64'); } catch {}
+  mirror.webContents.on('console-message', (_e, level, msg) => { if (level >= 2 || /^GRIP/.test(msg)) trail('mirror console: ' + msg); });
   const page = fs.readFileSync(path.join(__dirname, 'mirror.ui'), 'utf8').replace('{{FACE}}', face).replaceAll('{{NAME}}', AI_NAME.replace(/[<>&"]/g, ''));
   mirror.webContents.on('did-finish-load', () => { if (!mirrorRects.length) mirror.setIgnoreMouseEvents(true, { forward: true }); mirror.showInactive(); mirrorPush();
-    toMirror('tools', { on: !WITH_PUCK, ai: AI_NAME, den: DEN_ON }); toMirror('style', style); toMirror('mode', mode); toMirror('pending', pending.length + keptWaiting); toMirror('legend', legendOn); toMirror('lock', mirrorLocked); linkSay(true); });
+    toMirror('tools', { on: !WITH_PUCK, ai: AI_NAME, den: DEN_ON }); toMirror('style', style); toMirror('mode', mode); toMirror('pending', pending.length + keptWaiting); toMirror('legend', legendOn); toMirror('lock', mirrorLocked); toMirror('usize', mirrorUsize()); linkSay(true); });
   mirror.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(page));
 }
 const mirrorJs = js => { if (mirror && !mirror.isDestroyed()) mirror.webContents.executeJavaScript(js).catch(() => {}); };
@@ -476,7 +480,8 @@ ipcMain.on('mirror-size', (_e, w, h) => {
   if (mirrorGrab) { mirrorPendingSize = [w, h]; return; }
   if (!mirror || mirror.isDestroyed()) return;
   const [x, y] = mirror.getPosition(), wa = screen.getDisplayNearestPoint({ x, y }).workArea;
-  w = Math.max(80, Math.min(Math.round(w), 700)); h = Math.max(80, Math.min(Math.round(h), wa.height));
+  w = Math.max(80, Math.min(Math.round(w), wa.width - 40)); h = Math.max(80, Math.min(Math.round(h), wa.height));
+  if (mirrorRez) return mirror.setBounds({ x, y, width: w, height: h }); // while he drags the corner, the top left stays put
   if (SNAP && mirrorCorner) { clearInterval(mirrorGlide); const c = cornerSpot(wa, w, h, mirrorCorner); return mirror.setBounds({ ...c, width: w, height: h }); }
   mirror.setBounds({ x: Math.max(wa.x, Math.min(x, wa.x + wa.width - w)), y: Math.max(wa.y, Math.min(y, wa.y + wa.height - h)), width: w, height: h });
 });
@@ -488,7 +493,10 @@ let mirrorRects = [], mirrorCatching = false;
 // inside to me and everything else through. The cursor polling below missed 'Read all' (Nov 10, twice on his screen).
 ipcMain.on('mirror-rects', (_e, r) => { mirrorRects = Array.isArray(r) ? r : [];
   if (!mirror || mirror.isDestroyed() || !mirrorRects.length) return; const P = 10;
-  try { mirror.setShape(mirrorRects.map(([l, t, rr, b]) => ({ x: Math.max(0, l - P), y: Math.max(0, t - P), width: rr - l + 2 * P, height: b - t + 2 * P }))); mirror.setIgnoreMouseEvents(false); mirrorCatching = true; } catch (e) { trail('mirror shape: ' + e); } });
+  // setShape takes real pixels on Windows, not the page's units: at 150% an unscaled shape covered only two thirds of the card,
+  // and his clicks on the corner grip and Send fell through to the window behind (Nov 29, the new 4K screens).
+  const k = process.platform === 'win32' ? screen.getDisplayMatching(mirror.getBounds()).scaleFactor : 1, R = v => Math.round(v * k);
+  try { mirror.setShape(mirrorRects.map(([l, t, rr, b]) => ({ x: R(Math.max(0, l - P)), y: R(Math.max(0, t - P)), width: R(rr - l + 2 * P), height: R(b - t + 2 * P) }))); mirror.setIgnoreMouseEvents(false); mirrorCatching = true; } catch (e) { trail('mirror shape: ' + e); } });
 setInterval(() => {
   if (!mirror || mirror.isDestroyed() || !mirror.isVisible()) return;
   let on = !!mirrorGrab;
@@ -496,6 +504,13 @@ setInterval(() => {
   if (mirrorRects.length) return; // shaped: Windows does it
   if (on !== mirrorCatching) { mirrorCatching = on; mirror.setIgnoreMouseEvents(!on, { forward: true }); }
 }, 50);
+ipcMain.on('mirror-resize', (_e, k, w0, h0) => {
+  const want = (p) => ({ w: Math.max(420, mirrorRez.w + p.x - mirrorRez.x), h: Math.max(240, mirrorRez.h + p.y - mirrorRez.y) });
+  if (k === 'start') { const c = screen.getCursorScreenPoint(); mirrorRez = { x: c.x, y: c.y, w: w0, h: h0 }; clearInterval(mirrorGlide); clearInterval(mirrorRezTick);
+    mirrorRezTick = setInterval(() => { if (!mirrorRez) return clearInterval(mirrorRezTick); toMirror('usize', want(screen.getCursorScreenPoint())); }, 16); return; }
+  if (k === 'end' && mirrorRez) { clearInterval(mirrorRezTick); const s = want(screen.getCursorScreenPoint());
+    mirrorRez = null; toMirror('usize', s); fs.writeFile(MIRROR_USIZE, JSON.stringify(s), () => {}); }
+});
 ipcMain.on('mirror-drag', (_e, k) => {
   if (!mirror || mirror.isDestroyed()) return;
   const follow = () => { if (!mirrorGrab) return; const c = screen.getCursorScreenPoint(); mirror.setPosition(mirrorGrab.wx + c.x - mirrorGrab.x, mirrorGrab.wy + c.y - mirrorGrab.y); };
@@ -522,13 +537,15 @@ app.on('will-quit', () => globalShortcut.unregisterAll());
 // A note gets its own small window at the click, so the keyboard never touches the glass.
 // A tied note opens beside his mark (outside it, so nothing gets covered) and travels with it.
 let noteWin = null, noteAt = null;
-const NOTE = { w: 280, h: 130, gap: 34 };
+// pad: the clear edge around the box that holds its glow and name plate. OUT: how far the window reaches past the 8 px edge
+// that the tail and the landing spot of his words are measured from.
+const NOTE = { w: 420, h: 236, gap: 34, pad: 26 }, OUT = NOTE.pad - 8;
 function closeNote() { if (noteWin && !noteWin.isDestroyed()) noteWin.destroy(); noteWin = null; }
 // The dashed line from his mark to the box, live while he types or drags the box.
 function draftLine(w) {
   if (!noteAt || !noteAt.tie || !w || w.isDestroyed() || w !== noteWin) return;
   const p = panes[noteAt.pane]; if (!p) return; const o = p.d.bounds, b = w.getBounds();
-  run(p, { op: 'draft', id: noteAt.tie.id, rect: { x1: b.x - o.x, y1: b.y - o.y, x2: b.x + b.width - o.x, y2: b.y + b.height - o.y } }).catch(() => {});
+  run(p, { op: 'draft', id: noteAt.tie.id, rect: { x1: b.x + OUT - o.x, y1: b.y + OUT - o.y, x2: b.x + b.width - OUT - o.x, y2: b.y + b.height - OUT - o.y } }).catch(() => {});
 }
 let noteGrab = null;
 ipcMain.on('note-drag', (_e, k, x, y) => {
@@ -550,11 +567,11 @@ ipcMain.on('note-size', (_e, h) => {
 function openNote(paneIdx, x, y, tie) {
   const p = panes[paneIdx]; if (!p) return;
   const b = p.d.bounds, { w, h, gap } = NOTE;
-  let nx = x, ny = y, side = 'free';
+  let nx = x - OUT, ny = y - OUT, side = 'free';
   if (tie) {
-    const bx = tie.box; side = 'right'; nx = bx.x2 + gap; ny = bx.y1 - 6;
-    if (nx + w > b.x + b.width - 10) { side = 'left'; nx = bx.x1 - gap - w; }
-    if (nx < b.x + 10) { side = 'below'; nx = Math.max(b.x + 10, bx.x1); ny = bx.y2 + gap; }
+    const bx = tie.box; side = 'right'; nx = bx.x2 + gap - OUT; ny = bx.y1 - 6 - OUT;
+    if (nx + w > b.x + b.width - 10) { side = 'left'; nx = bx.x1 - gap - w + OUT; }
+    if (nx < b.x + 10) { side = 'below'; nx = Math.max(b.x + 10, bx.x1 - OUT); ny = bx.y2 + gap - OUT; }
   }
   nx = Math.max(b.x + 10, Math.min(nx, b.x + b.width - w - 10)); ny = Math.max(b.y + 10, Math.min(ny, b.y + b.height - h - 10));
   noteAt = { pane: paneIdx, screen: p.primary ? 'main' : 'second', x: nx, y: ny, tie, side };
@@ -575,7 +592,7 @@ function openNote(paneIdx, x, y, tie) {
 async function commitNote(text) {
   const at = noteAt; noteAt = null;
   // His words land where the box is now, so if he dragged it somewhere, that's where the note stays.
-  if (at && noteWin && !noteWin.isDestroyed()) { const b = noteWin.getBounds(); at.x = b.x; at.y = b.y; }
+  if (at && noteWin && !noteWin.isDestroyed()) { const b = noteWin.getBounds(); at.x = b.x + OUT; at.y = b.y + OUT; }
   closeNote();
   if (!at || !panes[at.pane]) return;
   const o = panes[at.pane].d.bounds;
@@ -625,15 +642,6 @@ ipcMain.on('note-den', async (_e, text) => {
   if (!r) return;
   try { const n = await markToDen(r.pane, r.id, text); await run(panes[r.pane], { op: 'status', id: r.id, state: 'done', text: `in the Den · #${n}` }); }
   catch (err) { trail('den drop failed: ' + err); await run(panes[r.pane], { op: 'status', id: r.id, state: 'you', text: "didn't reach the Den" }).catch(() => {}); }
-});
-
-// ♥ Taste in the note box (only with GLASS_TASTE_URL): what they marked goes to a folder of designs they like, their words as its line.
-ipcMain.on('note-taste', async (_e, text) => {
-  if (!TASTE_ON) return;
-  const r = await commitNote(text);
-  if (!r) return;
-  try { await markToTaste(r.pane, r.id, text); await run(panes[r.pane], { op: 'status', id: r.id, state: 'done', text: 'saved to your taste ♥' }); }
-  catch (err) { trail('taste save failed: ' + err); await run(panes[r.pane], { op: 'status', id: r.id, state: 'you', text: "didn't reach your taste folder" }).catch(() => {}); }
 });
 
 ipcMain.on('mode', (_e, m) => setMode(m));
@@ -900,9 +908,9 @@ function find(L, t) {
   return f.d < GOOD ? { x: f.x, y: f.y, sure: true, d: +f.d.toFixed(1), via: 'coarse' } : null;
 }
 
-function moveMark(m, dx, dy, shown) {
+function moveMark(m, dx, dy, shown, s = 1) {
   if (!m.base) m.base = { box: m.box && { ...m.box }, x: m.x, y: m.y };
-  if (m.base.box) m.box = { x1: m.base.box.x1 + dx, y1: m.base.box.y1 + dy, x2: m.base.box.x2 + dx, y2: m.base.box.y2 + dy };
+  if (m.base.box) { const b = m.base.box, cx = (b.x1 + b.x2) / 2 + dx, cy = (b.y1 + b.y2) / 2 + dy, hw = (b.x2 - b.x1) / 2 * s, hh = (b.y2 - b.y1) / 2 * s; m.box = { x1: cx - hw, y1: cy - hh, x2: cx + hw, y2: cy + hh }; }
   if (m.base.x != null) { m.x = m.base.x + dx; m.y = m.base.y + dy; }
   if (shown) delete m.offscreen; else m.offscreen = true;
 }
@@ -969,19 +977,16 @@ async function trackLoop() {
 const ANCHOR = process.env.GLASS_ANCHOR !== '0';
 const anchors = new Map(); // `${pane}:${id}` -> { pane, id, pt (screen), hwnd, r0 (window x1,y1 when anchored), dx, dy, shown }
 let winList = [], winFg = 0, winProc = null;
-const winToDip = w => {
-  if (!Array.isArray(w) || w.length < 5) return w;
-  const [x1, y1] = toDip([w[1], w[2]]), [x2, y2] = toDip([w[3], w[4]]);
-  return [w[0], x1, y1, x2, y2, ...w.slice(5)];
-};
-const scaleOf = paneIdx => panes[paneIdx]?.d?.scaleFactor || 1;
 const winAt = (x, y, list = winList) => list.find(w => x >= w[1] && x < w[3] && y >= w[2] && y < w[4]) || null;
+// windows.ps1 speaks real pixels; marks are in Windows' scaled ones. Unconverted at 150%, a mark hung on the wrong window and hid or drifted.
+const dipWins = list => (list || []).map(w => { try { const r = screen.screenToDipRect(null, { x: w[1], y: w[2], width: w[3] - w[1], height: w[4] - w[2] }); return [w[0], Math.round(r.x), Math.round(r.y), Math.round(r.x + r.width), Math.round(r.y + r.height)]; } catch { return w; } });
+const scaleAt = (x, y) => screen.getDisplayNearestPoint({ x: Math.round(x), y: Math.round(y) }).scaleFactor || 1;
 function startWins() {
   if (winProc || !ANCHOR) return;
   winProc = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'tools', 'windows.ps1'), '-skipPid', String(process.pid)], { windowsHide: true });
   let buf = '';
   winProc.stdout.on('data', d => { buf += d; const lines = buf.split(/\r?\n/); buf = lines.pop(); const l = lines.filter(Boolean).pop(); if (!l) return;
-    try { const j = JSON.parse(l); winList = (j.w || []).map(winToDip); winFg = j.fg; reanchor(); } catch {} });
+    try { const j = JSON.parse(l); winList = dipWins(j.w); winFg = j.fg; reanchor(); } catch {} });
   const me = winProc; me.on('exit', () => { if (winProc === me) winProc = null; if (anchors.size) setTimeout(startWins, 2000); });
 }
 function stopWinsIfIdle() { if (!anchors.size && winProc) { const p = winProc; winProc = null; winList = []; try { p.kill(); } catch {} } }
@@ -993,7 +998,7 @@ function windowsOnce() {
     const ps = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'tools', 'windows.ps1'), '-skipPid', String(process.pid), '-once'], { windowsHide: true });
     let o = ''; ps.stdout.on('data', d => o += d);
     const t = setTimeout(() => { ps.kill(); resolve({ fg: 0, w: [] }); }, 5000);
-    ps.on('close', () => { clearTimeout(t); try { const j = JSON.parse(o.trim().split(/\r?\n/).pop()); resolve({ ...j, w: (j.w || []).map(winToDip) }); } catch { resolve({ fg: 0, w: [] }); } });
+    ps.on('close', () => { clearTimeout(t); try { const j = JSON.parse(o.trim().split(/\r?\n/).pop()); resolve({ ...j, w: dipWins(j.w) }); } catch { resolve({ fg: 0, w: [] }); } });
   });
 }
 function anchor(pane, id, r, keep) {
@@ -1010,9 +1015,23 @@ function denTie(key, pt) {
   fetch(DEN + '/tie', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, port: PORT, x: Math.round(pt.x), y: Math.round(pt.y) }), signal: AbortSignal.timeout(2500) }).catch(() => {});
 }
 // The Den's report: where each tied mark's words are now, in screen pixels, and whether they are in view.
+// My window hands (win, go) speak real pixels; the glass speaks Windows' scaled ones. A request marked px is translated at the door,
+// per screen, so it holds at 150% and with two screens at different scales.
+function fromPx(c) {
+  const at = (x, y) => screen.screenToDipPoint({ x: Math.round(x), y: Math.round(y) }), o = { ...c }; delete o.px;
+  if (c.x1 != null && c.x2 != null) {
+    const a = at(c.x1, c.y1 ?? c.y), b = at(c.x2, c.y2 ?? c.y); o.x1 = a.x; o.x2 = b.x;
+    if (c.y1 != null) { o.y1 = a.y; o.y2 = b.y; } else if (c.y != null) o.y = a.y;
+  } else if (c.x != null && c.y != null) {
+    const a = at(c.x, c.y); o.x = a.x; o.y = a.y;
+    for (const k of ['r', 'rx', 'ry']) if (c[k] != null) o[k] = Math.round(c[k] / screen.getDisplayNearestPoint(a).scaleFactor);
+  }
+  if (Array.isArray(c.avoid)) o.avoid = c.avoid.map(fromPx);
+  return o;
+}
 function denPos(list) {
   const drop = [];
-  for (const m of list || []) { const a = anchors.get(String(m.key)); if (!a) { drop.push(m.key); continue; } a.den = { x: m.x, y: m.y, shown: !!m.shown }; }
+  for (const m of list || []) { const a = anchors.get(String(m.key)); if (!a) { drop.push(m.key); continue; } a.den = { x: m.x, y: m.y, shown: !!m.shown, s: m.s || 1 }; }
   reanchor(); return drop;
 }
 // A thread whose window closed used to stay hidden on the glass until a clear (still counted, still saved, never seen).
@@ -1044,11 +1063,11 @@ function reanchor() {
     if (a.hwnd === null) { const w = winAt(a.pt.x, a.pt.y); a.hwnd = w ? w[0] : 0; a.r0 = w ? [w[1], w[2]] : null; }
     if (!a.hwnd && !a.den) continue; // on the bare desktop: stays put
     if (!a.hwnd) { // tied to the Den's words, and I couldn't tell which window: the Den's word is enough
-      const dx = a.den.x - a.pt.x, dy = a.den.y - a.pt.y, shown = a.den.shown;
-      if (shown === a.shown && dx === a.dx && dy === a.dy) continue;
-      a.dx = dx; a.dy = dy; a.shown = shown; const p = panes[a.pane]; if (!p || p.win.isDestroyed()) continue;
-      p.win.webContents.send('shift', { id: a.id, dx, dy, shown });
-      for (const m of pending) if (m.pane === a.pane && m.id === a.id) moveMark(m, dx, dy, shown);
+      const dx = a.den.x - a.pt.x, dy = a.den.y - a.pt.y, shown = a.den.shown, s = a.den.s || 1;
+      if (shown === a.shown && dx === a.dx && dy === a.dy && s === (a.s || 1)) continue;
+      a.dx = dx; a.dy = dy; a.shown = shown; a.s = s; const p = panes[a.pane]; if (!p || p.win.isDestroyed()) continue;
+      p.win.webContents.send('shift', { id: a.id, dx, dy, shown, s });
+      for (const m of pending) if (m.pane === a.pane && m.id === a.id) moveMark(m, dx, dy, shown, s);
       continue;
     }
     const i = winList.findIndex(w => w[0] === a.hwnd);
@@ -1062,11 +1081,13 @@ function reanchor() {
       const x = a.pt.x + dx, y = a.pt.y + dy;
       shown = (a.den ? a.den.shown : !a.lost) && x >= w[1] && x < w[3] && y >= w[2] + 30 && y < w[4] && !winList.slice(0, i).some(u => x >= u[1] && x < u[3] && y >= u[2] && y < u[4]);
     }
-    if (shown === a.shown && dx === a.dx && dy === a.dy) continue;
+    const s = a.den ? a.den.s || 1 : 1;
+    if (shown === a.shown && dx === a.dx && dy === a.dy && s === (a.s || 1)) continue;
+    a.s = s;
     const mx = dx - a.dx, my = dy - a.dy; a.dx = dx; a.dy = dy; a.shown = shown;
     const p = panes[a.pane]; if (!p || p.win.isDestroyed()) continue;
-    p.win.webContents.send('shift', { id: a.id, dx, dy, shown });
-    for (const m of pending) if (m.pane === a.pane && m.id === a.id) moveMark(m, dx, dy, shown);
+    p.win.webContents.send('shift', { id: a.id, dx, dy, shown, s });
+    for (const m of pending) if (m.pane === a.pane && m.id === a.id) moveMark(m, dx, dy, shown, s);
     if ((mx || my) && noteWin && !noteWin.isDestroyed() && noteAt && noteAt.tie && noteAt.pane === a.pane && noteAt.tie.id === a.id) { const b = noteWin.getBounds(); noteWin.setPosition(b.x + mx, b.y + my); }
   }
 }
@@ -1080,9 +1101,9 @@ function scrollWatch() {
   const by = new Map(); // hwnd -> ["key:x1,x2,y1,y2"] relative to the window's visible top-left, where the mark is now
   for (const [key, a] of anchors) {
     if (a.den || !a.hwnd || !a.r0 || !a.bx || !a.by) continue; const w = winList.find(u => u[0] === a.hwnd); if (!w) continue;
-    const sc = scaleOf(a.pane);
-    let x1 = Math.round((a.bx[0] + a.dx - w[1]) * sc), x2 = Math.round((a.bx[1] + a.dx - w[1]) * sc); if (x2 - x1 < Math.round(40 * sc)) { x1 -= Math.round(30 * sc); x2 += Math.round(30 * sc); }
-    const y1 = Math.round((a.by[0] + a.dy - w[2]) * sc), y2 = Math.round((a.by[1] + a.dy - w[2]) * sc);
+    const k = scaleAt(a.pt.x, a.pt.y); // scroll.ps1 works on the window's real pixels
+    let x1 = Math.round((a.bx[0] + a.dx - w[1]) * k), x2 = Math.round((a.bx[1] + a.dx - w[1]) * k); if (x2 - x1 < 40) { x1 -= 30; x2 += 30; }
+    const y1 = Math.round((a.by[0] + a.dy - w[2]) * k), y2 = Math.round((a.by[1] + a.dy - w[2]) * k);
     if (!by.has(a.hwnd)) by.set(a.hwnd, []); by.get(a.hwnd).push(`${key.replace(':', '_')}:${x1},${x2},${y1},${y2}`);
   }
   if (!by.size) { if (scrollProc) { try { scrollProc.kill(); } catch {} scrollProc = null; scrollSent = ''; } return; }
@@ -1106,8 +1127,7 @@ function scrollWatch() {
 function onScroll(m) {
   const a = anchors.get(String(m.k).replace('_', ':')); if (!a || a.hwnd !== m.h) return;
   if (m.lost) { if (!a.lost) { a.lost = true; a.forceShift = true; reanchor(); } return; }
-  const sc = scaleOf(a.pane);
-  a.sy = (a.sy || 0) + Math.round((m.dy || 0) / sc); if (a.lost) { a.lost = false; a.forceShift = true; } reanchor();
+  a.sy = (a.sy || 0) + (m.dy || 0) / scaleAt(a.pt.x, a.pt.y); if (a.lost) { a.lost = false; a.forceShift = true; } reanchor();
 }
 setInterval(scrollWatch, 700);
 app.on('before-quit', () => { try { scrollProc && scrollProc.kill(); } catch {} });
@@ -1282,27 +1302,6 @@ async function markToDen(paneIdx, id, note) {
   return res.placed ? `${res.card} · mark ${res.n}` : res.card;
 }
 
-// A mark into his UI Taste folder: a clean picture of exactly what he boxed (the glass not in it), and his line.
-async function markToTaste(paneIdx, id, note) {
-  const p = panes[paneIdx]; if (!p) throw new Error('no such screen');
-  const o = p.d.bounds, r = await run(p, { op: 'rect', id });
-  if (!r || !r.mark) throw new Error('box something first, then tap ♥ Taste');
-  const sx1 = Math.round(o.x + r.x1), sy1 = Math.round(o.y + r.y1), sx2 = Math.round(o.x + r.x2), sy2 = Math.round(o.y + r.y2);
-  const [win] = await whereIs([[Math.round((sx1 + sx2) / 2), Math.round((sy1 + sy2) / 2)]]);
-  const [s] = await shotNow(p.primary ? 'main' : 'second', '-clean');
-  const img = nativeImage.createFromPath(s.file), size = img.getSize();
-  const x = Math.max(0, Math.round(r.x1)), y = Math.max(0, Math.round(r.y1));
-  const crop = img.crop({ x, y, width: Math.max(1, Math.min(size.width - x, Math.round(r.x2 - r.x1))), height: Math.max(1, Math.min(size.height - y, Math.round(r.y2 - r.y1))) });
-  const png = crop.toPNG(), cs = crop.getSize();
-  // The glass itself can be what's under the point; then the app he was looking at is the one in front.
-  const under = win && !/^electron$/i.test(win.app || '') ? win : (front.app && !/^electron$/i.test(front.app) ? front : {});
-  const res = await fetch(process.env.GLASS_TASTE_URL + '/api/taste', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(30000),
-    body: JSON.stringify({ image: png.toString('base64'), note: note || '', from: { how: 'glass', app: under.app || null, title: under.title || null, w: cs.width, h: cs.height } }) });
-  const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || `UI Taste said ${res.status}`);
-  log({ who: 'hunter', op: 'taste', id: paneIdx * 1000 + id, item: j.id });
-  return j.id;
-}
-
 // ---- My versions: he taps Keep and it's written into the real file, or Drop and it's gone ----
 const proposals = new Map(); // gid -> { file, old, new }
 // ✎ Steer on my version: a note box under it; his words come straight to me, no ➤ needed.
@@ -1316,7 +1315,7 @@ ipcMain.on('steer', async (e, localId, at, prev) => {
   openNote(i, at.x + o.x, at.y + o.y, null);
   noteAt.steer = i * 1000 + localId; noteAt.x = at.x + o.x; noteAt.y = at.y + o.y;
   {
-    const W = Math.max(280, at.w || 280), Hh = NOTE.h, wa0 = p.d.workArea || p.d.bounds, all = cardRects.get(i) || [];
+    const W = Math.max(NOTE.w - 2 * OUT, at.w || 0), Hh = NOTE.h - 2 * OUT, wa0 = p.d.workArea || p.d.bounds, all = cardRects.get(i) || [];
     const ax = at.x + o.x, ay = at.y + o.y, cr = all.find(r => ax + 6 >= r.x1 && ax + 6 <= r.x2 && Math.abs(r.y2 - (ay - 8)) < 10);
     if (cr) {
       const fits = (x, y) => x >= wa0.x + 8 && y >= wa0.y + 8 && x + W <= wa0.x + wa0.width - 8 && y + Hh <= wa0.y + wa0.height - 8 &&
@@ -1326,8 +1325,8 @@ ipcMain.on('steer', async (e, localId, at, prev) => {
     }
   }
   const wa = p.d.workArea || p.d.bounds; if (noteAt.y + NOTE.h > wa.y + wa.height - 8) noteAt.y = wa.y + wa.height - 8 - NOTE.h;
-  if (noteWin) { noteWin.setBounds({ x: noteAt.x, y: noteAt.y, width: Math.max(280, at.w || 280), height: NOTE.h });
-    noteWin.webContents.once('did-finish-load', () => noteWin && noteWin.webContents.executeJavaScript(`(() => { const el=document.getElementById('t'); if (!el) return; el.placeholder=${JSON.stringify(proposals.has(i * 1000 + localId) ? 'Steer my version: what should change? Type, or talk with Win+H. Enter keeps it; ✕ on it takes it back; nothing goes until ➤' : 'Reply to keep this thread going. Type, or talk with Win+H. Enter keeps it; ✕ on it takes it back; nothing goes until ➤')}; el.value=${JSON.stringify(prev || '')}; el.dispatchEvent(new Event('input')); })();`).catch(() => {})); }
+  if (noteWin) { noteWin.setBounds({ x: noteAt.x - OUT, y: noteAt.y - OUT, width: Math.max(NOTE.w, (at.w || 0) + 2 * OUT), height: NOTE.h });
+    noteWin.webContents.once('did-finish-load', () => noteWin && noteWin.webContents.executeJavaScript(`(() => { const el=document.getElementById('t'); if (!el) return; el.placeholder=${JSON.stringify(proposals.has(i * 1000 + localId) ? 'Steer my version: what should change? Type or tap the mic. Enter keeps it; ✕ on it takes it back; nothing goes until ➤' : 'Reply to keep this thread going. Type or tap the mic. Enter keeps it; ✕ on it takes it back; nothing goes until ➤')}; el.value=${JSON.stringify(prev || '')}; el.dispatchEvent(new Event('input')); })();`).catch(() => {})); }
 });
 // Write beside the file, then rename over it: a reader never sees half a file (same as tools/glass-edit.mjs).
 function atomicWriteSync(file, data) {
@@ -1461,6 +1460,10 @@ async function doCmd(cmd) {
   const ax = cmd.x ?? cmd.x1 ?? (cmd.points && cmd.points[0][0]), ay = cmd.y ?? cmd.y1 ?? (cmd.points && cmd.points[0][1]);
   const target = panes.find(p => ax >= p.d.bounds.x && ax < p.d.bounds.x + p.d.bounds.width && ay >= p.d.bounds.y && ay < p.d.bounds.y + p.d.bounds.height) || active;
   const o = target.d.bounds;
+  if (cmd.op === 'flash') { // Pick's frame: my cursor stays where it is, and the other screen's frame comes off
+    for (const p of panes) if (p !== target) run(p, { op: 'flash' }).catch(() => {});
+    return run(target, { ...cmd, x1: cmd.x1 - o.x, y1: cmd.y1 - o.y, x2: cmd.x2 - o.x, y2: cmd.y2 - o.y });
+  }
   ['x', 'x1', 'x2'].forEach(k => { if (typeof cmd[k] === 'number') cmd[k] -= o.x; });
   ['y', 'y1', 'y2'].forEach(k => { if (typeof cmd[k] === 'number') cmd[k] -= o.y; });
   if (Array.isArray(cmd.points)) cmd.points = cmd.points.map(([px, py]) => [px - o.x, py - o.y]);
@@ -1501,7 +1504,7 @@ http.createServer(async (req, res) => {
       const w = () => { if (has()) { clearTimeout(t); lastWaiting = Date.now(); done(); } else waiters.push(w); };
       waiters.push(w); linkSay(true); return;
     }
-    if (req.method === 'POST' && url.pathname === '/den-pos') { const b = await body(req); return send(200, { ok: true, drop: denPos(b.list) }); }
+    if (req.method === 'POST' && url.pathname === '/den-pos') { const b = await body(req); if (b.px) b.list = (b.list || []).map(fromPx); return send(200, { ok: true, drop: denPos(b.list) }); }
     if (req.method === 'GET' && url.pathname === '/mirror') return send(200, { ok: true, mirror: mstate });
     if (req.method === 'GET' && url.pathname === '/mirror/hit') { const c = screen.getCursorScreenPoint(); return send(200, { ok: true, bounds: mirror && !mirror.isDestroyed() ? mirror.getBounds() : null, rects: mirrorRects, catching: mirrorCatching, cursor: c, visible: mirror && mirror.isVisible() }); }
     if (req.method === 'POST' && url.pathname === '/mirror') return send(200, { ok: true, mirror: mirrorSet(await body(req)) });
@@ -1511,7 +1514,7 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/unread') return send(200, { ok: true, bootId: BOOT_ID, delivered, link: link(), events: unread });
     if (req.method === 'POST' && url.pathname === '/ack') { const b = await body(req); ack(b.at); return send(200, { ok: true, delivered }); }
     if (req.method === 'POST' && url.pathname === '/do') {
-      const cmd = await body(req);
+      let cmd = await body(req); if (cmd.px) cmd = fromPx(cmd);
       if (cmd.op === 'propose') {
         const meta = { file: cmd.file, old: cmd.fileOld || cmd.old, new: cmd.new }; delete cmd.file; delete cmd.fileOld;
         meta.raw = JSON.parse(JSON.stringify(cmd)); // kept so a restart can put my version back (Nov 10)
@@ -1524,7 +1527,7 @@ http.createServer(async (req, res) => {
         return send(200, { ok: true, id: n });
       }
       const id = await doCmd(cmd);
-      log({ who: 'odie', op: cmd.op, id });
+      if (cmd.op !== 'flash') log({ who: 'odie', op: cmd.op, id });
       return send(200, { ok: true, id });
     }
     if (req.method === 'POST' && url.pathname === '/shot') { const b = await body(req); return send(200, { ok: true, shots: await shot(b.which || 'all', !!b.clean) }); }

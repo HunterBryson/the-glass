@@ -115,10 +115,53 @@
     return out;
   }
 
+  /* ---------- shape: any text, formatted or not, reads in parts (the glass boxes, Nov 29) ----------
+   *  first bold phrase -> the lead; a later paragraph's opening bold -> a sub-line; a bold-only line or # heading -> a header
+   *  with its own tinted part; one long unbroken paragraph -> a few shorter ones, split only between sentences. Display only. */
+  function shape(root) {
+    var D = root.ownerDocument, kids = [].slice.call(root.children), first = true;
+    kids.forEach(function (p) {
+      if (p.tagName !== 'P') { first = false; return; }
+      var s = p.firstChild, isB = s && s.nodeName === 'STRONG', len = isB ? s.textContent.trim().length : 0;
+      if (isB && p.childNodes.length === 1 && len <= 70 && !first) { var h = D.createElement('h4'); h.className = 'gm-h gm-h2'; h.innerHTML = s.innerHTML.replace(/:\s*$/, ''); p.parentNode.replaceChild(h, p); }
+      else if (isB && len <= 70 && !first && s.nextSibling && s.nextSibling.nodeName === 'BR') { // a bold line with its words right under it
+        var h2 = D.createElement('h4'); h2.className = 'gm-h gm-h2'; h2.innerHTML = s.innerHTML.replace(/:\s*$/, '');
+        p.parentNode.insertBefore(h2, p); p.removeChild(s.nextSibling); p.removeChild(s); chunk(p);
+      } else if (isB && len <= 80) {
+        var d = D.createElement('div'); d.className = first ? 'gm-lead' : 'gm-sub'; d.innerHTML = s.innerHTML.replace(/:\s*$/, '');
+        p.parentNode.insertBefore(d, p); p.removeChild(s);
+        if (p.firstChild && p.firstChild.nodeType === 3) p.firstChild.nodeValue = p.firstChild.nodeValue.replace(/^[\s:]+/, '');
+        while (p.firstChild && (p.firstChild.nodeName === 'BR' || (p.firstChild.nodeType === 3 && !p.firstChild.nodeValue))) p.removeChild(p.firstChild);
+        if (!p.textContent.trim()) p.parentNode.removeChild(p); else chunk(p);
+      } else chunk(p);
+      first = false;
+    });
+    var sec = null, n = 0;
+    [].slice.call(root.children).forEach(function (e) {
+      if (/^H[3-6]$/.test(e.tagName)) { sec = D.createElement('section'); sec.className = 'gm-sec k' + (n++ % 3); root.insertBefore(sec, e); }
+      if (e.className === 'gm-callout') sec = null; // a callout stands on its own
+      if (sec) sec.appendChild(e);
+    });
+  }
+  function chunk(p) {
+    if (p.textContent.length < 340 || p.querySelector('br')) return;
+    var D = p.ownerDocument, cur = p, size = 0;
+    [].slice.call(p.childNodes).forEach(function (nd) {
+      if (nd.nodeType !== 3) { if (cur !== p) cur.appendChild(nd); size += nd.textContent.length; return; }
+      var bits = nd.nodeValue.split(/(?<=[a-z0-9)"”]{2}[.!?])\s+(?=[A-Z"“])/);
+      bits.forEach(function (b, i) {
+        if (i > 0 && size > 170) { var q = D.createElement('p'); q.className = 'gm-p'; cur.parentNode.insertBefore(q, cur.nextSibling); cur = q; size = 0; }
+        var tn = D.createTextNode((i > 0 && size ? ' ' : '') + b); size += b.length;
+        if (cur === p) p.insertBefore(tn, nd); else cur.appendChild(tn);
+      });
+      nd.parentNode.removeChild(nd);
+    });
+  }
+
   /* ---------- adaptive width: short notes stay compact, structured / long answers widen ---------- */
   function measure(text) {
     var t = String(text == null ? '' : text), lines = t.split('\n').filter(function (l) { return l.trim(); });
-    var fence = /```/.test(t), list = lines.some(function (l) { return LI.test(l); }), head = /^#{1,4}\s/m.test(t);
+    var fence = /```/.test(t), list = lines.some(function (l) { return LI.test(l); }), head = /^#{1,4}\s/m.test(t) || /^\*\*[^*\n]+\*\*\s*$/m.test(t);
     var len = t.length, structured = fence || list || head || /^\s*>/m.test(t);
     var tier = 'compact';
     if (fence || len > 420 || lines.length > 9 || (structured && len > 140)) tier = 'wide';
@@ -148,5 +191,5 @@
     });
   }
 
-  return { render: render, inline: inline, measure: measure, highlight: highlight, escapeHtml: esc, bindCopy: bindCopy };
+  return { shape: shape, render: render, inline: inline, measure: measure, highlight: highlight, escapeHtml: esc, bindCopy: bindCopy };
 });

@@ -172,6 +172,36 @@ body.done #card{background:linear-gradient(180deg,#0e1913,#0a120d)!important;
 #tools button.on{background:color-mix(in srgb,var(--his) 18%,transparent)!important;box-shadow:inset 0 0 0 1.25px var(--his)!important;color:var(--his)!important}
 #tools #t-send{border-radius:999px!important;background:var(--amber)!important;color:#140e02!important;box-shadow:0 0 14px rgba(245,177,61,.42)!important}
 #you{border-top-color:rgba(255,255,255,.075)!important}
+
+/* Nov 29, his ask: my reply reads in blocks (paragraphs and bullets with room between), and he sizes the card by its corner */
+#card{position:relative;background:linear-gradient(180deg,rgba(17,19,26,.9),rgba(11,13,18,.9))!important}
+body.done #card{background:linear-gradient(180deg,rgba(14,25,19,.9),rgba(10,18,13,.9))!important}
+#reply{display:block;-webkit-line-clamp:unset;max-height:calc(1.55em * 5);-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);white-space:normal;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-weight:420;letter-spacing:.15px;color:#eef1f5;line-height:1.55}
+#reply p{margin:0 0 11px}
+#reply ul{margin:0 0 11px;padding:0;list-style:none}
+#reply p:last-child,#reply ul:last-child{margin-bottom:0}
+#reply li{position:relative;padding-left:18px;margin:0 0 7px}
+#reply li:last-child{margin-bottom:0}
+#reply li::before{content:"";position:absolute;left:4px;top:.66em;width:6px;height:6px;border-radius:50%;background:var(--c);opacity:.9}
+#reply li.num{padding-left:22px}#reply li.num::before{display:none}
+#reply li .n{position:absolute;left:0;color:var(--c);font-weight:650}
+#reply b{color:#ffffff;font-weight:650}
+body.done #reply b{color:#cdf5d6}
+#grip{display:none;position:absolute;right:5px;bottom:5px;width:20px;height:20px;cursor:nwse-resize;opacity:.5;z-index:5;border-bottom-right-radius:12px;
+  background:linear-gradient(135deg,transparent 46%,var(--c) 46%,var(--c) 54%,transparent 54%,transparent 66%,var(--c) 66%,var(--c) 74%,transparent 74%)}
+#grip:hover{opacity:1}
+body:not(.collapsed) #grip{display:block}
+body.all #reply{-webkit-mask-image:none}
+/* his picture belongs on the card at its size (Nov 29): bigger face, and a grip he can see and catch */
+body:not(.collapsed) #face{width:96px;height:96px}
+body.collapsed #face{width:60px;height:60px}
+body:not(.collapsed) #face .badge{width:28px;height:28px;font-size:17px;line-height:28px}
+#grip{width:12px;height:12px;right:6px;bottom:6px;opacity:.45;border-bottom-right-radius:8px;
+  background:linear-gradient(135deg,transparent 45%,var(--c) 45%,var(--c) 58%,transparent 58%,transparent 72%,var(--c) 72%,var(--c) 85%,transparent 85%)}
+#grip::after{content:"";position:absolute;inset:-8px}
+#grip:hover{opacity:1;filter:drop-shadow(0 0 4px var(--c))}
+#pill{white-space:nowrap}
+body:not(.collapsed) #tools{padding-right:14px}
 </style>
 <div id="root"><div id="card">
   <div id="face" title="{{NAME}}"><div id="halo"></div><div id="ring"></div><img src="{{FACE}}" alt=""><div class="badge">✓</div></div>
@@ -185,6 +215,7 @@ body.done #card{background:linear-gradient(180deg,#0e1913,#0a120d)!important;
     <div id="plan"></div>
     <div id="you"></div>
   </div>
+  <div id="grip" title="Drag to make the card bigger or smaller"></div>
   <div id="tools">
     <button data-m="pen" data-tip="Pen · Alt+R">✎</button><button data-m="box" data-tip="Box: I read everything inside · Alt+S">▭</button><button data-m="ellipse" data-tip="Circle · Alt+D">◯</button><button data-m="hl" data-tip="Highlighter: exactly these words · Alt+F">▍</button><button data-m="arrow" data-tip="Arrow: this goes there · Alt+V">↗</button><button data-m="step" data-tip="Numbered steps: in this order">①</button><button data-m="hide" data-tip="Hide: blacked out of every picture I get">▦</button><button data-m="note" data-tip="Text box where you click · Alt+A">T</button>
     <span class="gap"></span>
@@ -198,8 +229,16 @@ const $ = s => document.querySelector(s);
 let P = null, kind = '', folded = false, auto = false, said = '', lastSize = '';
 const esc = s => String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 // My reply, readable: bold and code kept, links to their words, headings and fences dropped.
-const md = s => esc(s).replace(/```\w*\n?/g, '').replace(/^#+\s*/gm, '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-  .replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^\s*[-*] /gm, '• ').replace(/\n{3,}/g, '\n\n');
+// Nov 29: paragraphs and list items become real blocks, so each thought sits apart from the next.
+const inl = s => s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+const md = s => { let out = '', para = [], list = [];
+  const fp = () => { if (para.length) { out += '<p>' + inl(para.join(' ')) + '</p>'; para = []; } };
+  const fl = () => { if (list.length) { out += '<ul>' + list.map(x => x.n ? '<li class="num"><span class="n">' + x.n + '</span>' + inl(x.t) + '</li>' : '<li>' + inl(x.t) + '</li>').join('') + '</ul>'; list = []; } };
+  for (const l of esc(s).replace(/```\w*\n?/g, '').replace(/^#+\s*/gm, '').split('\n')) {
+    const m = l.match(/^\s*(?:([-*•])|(\d+[.)]))\s+(.*)/);
+    if (m) { fp(); list.push({ n: m[2] || '', t: m[3] }); } else if (!l.trim()) { fp(); fl(); } else { fl(); para.push(l.trim()); }
+  }
+  fp(); fl(); return out; };
 const ago = ms => { const s = ms / 1000; return s < 45 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min' + (kind === 'done' ? ' ago' : '') : Math.round(s / 3600) + ' h' + (kind === 'done' ? ' ago' : ''); };
 
 function kindOf(p) {
@@ -247,7 +286,12 @@ function render() {
   $('#you').innerHTML = p.asked && k !== 'idle' ? `You asked: <em>${esc(p.asked)}</em>` : '';
   size();
 }
-function size() { const r = $('#root').getBoundingClientRect(), s = Math.ceil(r.width) + 'x' + Math.ceil(r.height); rects(); if (s === lastSize) return; lastSize = s; host.size(Math.ceil(r.width), Math.ceil(r.height)); }
+// His size (Nov 29): the width always, the height when the reply is open. Main sends it while he drags the corner.
+let usz = null;
+function applyU() { if (!usz) return; const card = $('#card'), talk = $('#talk'), rp = $('#reply'); if (!talk.offsetWidth) { card.style.width = ''; return; }
+  card.style.width = document.body.classList.contains('collapsed') ? '' : Math.max(420, usz.w - 32) + 'px';
+  rp.style.maxHeight = document.body.classList.contains('all') ? Math.max(120, usz.h - 32 - (card.offsetHeight - rp.offsetHeight)) + 'px' : ''; }
+function size() { applyU(); const r = $('#root').getBoundingClientRect(), s = Math.ceil(r.width) + 'x' + Math.ceil(r.height); rects(); if (s === lastSize) return; lastSize = s; host.size(Math.ceil(r.width), Math.ceil(r.height)); }
 // The mouse is mine only over my face and the bubble: main checks his real cursor against these shapes.
 let lastRects = '';
 function rects() { const r = [...document.querySelectorAll(document.body.classList.contains('collapsed') && !T.on ? '#face' : '#card')].map(e => e.getBoundingClientRect()).filter(b => b.width).map(b => [Math.floor(b.left), Math.floor(b.top), Math.ceil(b.right), Math.ceil(b.bottom)]); const s = JSON.stringify(r); if (s !== lastRects) { lastRects = s; host.rects(r); } }
@@ -286,7 +330,7 @@ setInterval(render, 20e3);
 let grab = null, moved = false;
 const letGo = () => { if (!grab) return; if (moved) host.drag('end'); grab = null; document.body.classList.remove('lifted'); document.body.style.cursor = ''; };
 document.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || e.target.closest('#more,#fold,#lock,#tools') || (document.body.classList.contains('all') && e.target.closest('#reply'))) return;
+  if (e.button !== 0 || e.target.closest('#more,#fold,#lock,#tools,#grip') || (document.body.classList.contains('all') && e.target.closest('#reply'))) return;
   grab = { x: e.screenX, y: e.screenY, id: e.pointerId, onFace: !!e.target.closest('#face') }; moved = false;
   try { document.documentElement.setPointerCapture(e.pointerId); } catch {}
 });
@@ -311,6 +355,16 @@ $('#more').onclick = () => { document.body.classList.toggle('all'); render(); };
 // The shapes main checks his cursor against must match what he sees. The bubble grows and slides with CSS, so a
 // measure taken mid-animation missed its bottom row (Read all) and his click fell through. Re-measure on every real change.
 new ResizeObserver(() => size()).observe($('#card'));
+if (window.host && host.on) host.on('usize', v => { if (v && v.w) { usz = v; size(); } });
+$('#grip').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return; e.stopPropagation();
+  if (kind === 'done') document.body.classList.add('all');
+  const r = $('#root').getBoundingClientRect(); host.resize('start', Math.ceil(r.width), Math.ceil(r.height));
+  try { $('#grip').setPointerCapture(e.pointerId); } catch {}
+  const up = () => { document.removeEventListener('pointerup', up); window.removeEventListener('blur', up);
+    const r2 = $('#root').getBoundingClientRect(); host.resize('end', Math.ceil(r2.width), Math.ceil(r2.height)); render(); };
+  document.addEventListener('pointerup', up); window.addEventListener('blur', up);
+});
 $('#peek').onload = () => size();
 new ResizeObserver(() => rects()).observe($('#face'));
 ['transitionend','animationend'].forEach(t => document.addEventListener(t, () => rects()));

@@ -6,71 +6,64 @@
 <style>
   :root {
     --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-    --his: #5ea6ff; --odie: #f5b13d; --ink: #edf1f7; --ink-2: #9ba5b5; --ink-3: #636d7e;
+    --his: #5ea6ff; --odie: #e670d6; --ink: #edf1f7; --ink-2: #9ba5b5; --ink-3: #636d7e;
   }
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
-  body { padding: 8px; box-sizing: border-box; }
-  /* Direction D — Antigravity Glow input box: pitch-dark obsidian, 20px corners, silky blue luminous rim */
+  body { padding: 26px; box-sizing: border-box; }
+  /* One look: Orbit, the same box his words land in when he presses Enter. The clear edge around it (26 px, NOTE.pad in main.js)
+     holds the glow and the name plate. */
+  @property --orb { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+  @keyframes orbit { to { --orb: 360deg; } }
   .card {
-    position: relative; box-sizing: border-box; height: 100%; padding: 8px 15px 10px;
-    border-radius: 20px; display: flex; flex-direction: column;
-    background: linear-gradient(180deg, #11131a 0%, #0b0d12 100%); color: var(--ink);
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--his) 58%, rgba(255,255,255,.22)),
-      inset 0 1px 0 rgba(255,255,255,.12),
-      0 0 0 1.5px rgba(0,0,0,.88),
-      0 0 18px -2px color-mix(in srgb, var(--his) 32%, transparent);
+    --c1: oklch(.80 .11 245); --c2: oklch(.70 .15 252); --c3: oklch(.65 .17 272); --c4: oklch(.66 .18 298); --head: oklch(.91 .06 248);
+    position: relative; isolation: isolate; box-sizing: border-box; height: 100%; padding: 26px 16px 14px; border-radius: 16px;
+    display: flex; flex-direction: column; gap: 10px; color: var(--ink); animation: orbit 16s steps(160) infinite; box-shadow: 0 12px 24px -10px rgba(0,0,0,.85);
   }
-  .bar { cursor: move; display: flex; align-items: center; justify-content: space-between; height: 24px; margin-bottom: 4px; flex: none; opacity: .88; }
-  .who { display: flex; align-items: center; gap: 7px; color: #9bc8ff; font: 600 12.5px/20px var(--font-ui); }
-  .who::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='4.2' fill='%2304121e'/%3E%3Cpath d='M4.5 21c.8-4.2 3.8-6.4 7.5-6.4s6.7 2.2 7.5 6.4z' fill='%2304121e'/%3E%3C/svg%3E") center/70% no-repeat, var(--his); }
-  .who .mean { font: 700 11px/18px var(--font-ui); font-style: normal; padding: 0 8px; border-radius: 999px; color: #070b10; }
-  .grip { color: var(--ink-3); font-size: 11.5px; letter-spacing: .04em; }
-  textarea { flex: 1; width: 100%; margin-bottom: 42px; background: transparent; border: 0; outline: 0; resize: none; color: var(--ink); font: 15px/1.5 var(--font-ui); padding: 2px 0 0; scrollbar-width: none; }
+  .card > .fill { position: absolute; inset: 1px; z-index: -1; border-radius: 15px; background: linear-gradient(180deg, rgba(14,15,20,.97), rgba(7,8,11,.97)); pointer-events: none; }
+  .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
+    background: conic-gradient(from var(--orb) in oklch, var(--c1), var(--c2) 18%, var(--c3) 38%, color-mix(in oklab, var(--c3) 40%, #101117) 55%, var(--c4) 78%, var(--c2) 92%, var(--c1));
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .card::after { content: ""; position: absolute; inset: -4px; z-index: -2; border-radius: 20px; pointer-events: none;
+    background: conic-gradient(from var(--orb) in oklch, var(--c1), var(--c2) 18%, var(--c3) 38%, transparent 55%, var(--c4) 78%, var(--c2) 92%, var(--c1));
+    filter: blur(9px); opacity: .5; }
+  /* The name plate, set into the rim. He drags the box by it and by the strip beside it. */
+  .bar { cursor: move; position: absolute; left: 0; right: 0; top: -15px; height: 38px; z-index: 3; }
+  .who { position: absolute; left: 18px; top: 0; display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 13px; border-radius: 9px; background: #0a0b0f;
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c2) 75%, transparent), 0 0 14px -2px color-mix(in oklab, var(--c2) 60%, transparent);
+    font: 680 17px/30px "Segoe UI Variable Display", "Segoe UI", var(--font-ui); letter-spacing: .02em; color: var(--head); white-space: nowrap; }
+  .who .mean { font: 700 12px/18px var(--font-ui); font-style: normal; padding: 0 8px; border-radius: 999px; color: #070b10; }
+  textarea { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; border: 1px solid color-mix(in oklab, var(--c2) 34%, transparent); border-radius: 12px; outline: 0; resize: none; padding: 9px 12px; scrollbar-width: none;
+    background: color-mix(in oklab, var(--c2) 9%, #0b0c11); font: 420 17px/1.55 "Segoe UI Variable Text", "Segoe UI", var(--font-ui); letter-spacing: .15px; color: #f1f4f9; caret-color: var(--c1); }
   textarea::-webkit-scrollbar { display: none; }
-  textarea::placeholder { color: var(--ink-3); }
-  .tools { position: absolute; left: 12px; right: 12px; bottom: 9px; display: flex; align-items: center; gap: 6px; }
+  textarea::placeholder { color: #8390a6; }
+  .tools { display: flex; align-items: center; gap: 8px; flex: none; }
   .tools .sp { flex: 1; }
-  #taste, #den {
-    height: 30px; padding: 0 11px; border-radius: 999px; border: 0;
-    background: rgba(255,255,255,.08); color: var(--ink); font: 600 12px/30px var(--font-ui); cursor: pointer;
-    transition: background .15s;
-  }
-  #taste:hover, #den:hover { background: rgba(255,255,255,.16); }
-  #state { font-size: 11.5px; color: var(--his); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
-  #mic {
-    width: 32px; height: 32px; border-radius: 50%; border: 0;
-    background: rgba(255,255,255,.08); color: var(--ink); font: 15px/1 "Segoe UI Emoji", "Segoe UI Symbol";
-    cursor: pointer; display: grid; place-items: center; transition: background .15s;
-  }
-  #mic:hover { background: rgba(255,255,255,.16); }
-  #mic.on { background: var(--his); color: #04121c; animation: beat 1.2s ease-in-out infinite; }
+  .tools button { height: 32px; border: 0; border-radius: 9px; cursor: pointer; color: var(--head); font: 600 14px/32px var(--font-ui);
+    background: color-mix(in oklab, var(--c4) 12%, #0d0e13); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c4) 42%, transparent); transition: background .15s; }
+  .tools button:hover { background: color-mix(in oklab, var(--c4) 26%, #0d0e13); }
+  #den { padding: 0 12px; }
+  #state { font-size: 13px; color: var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+  #mic, #send { width: 36px; padding: 0; display: grid; place-items: center; }
+  .tools #mic.on { background: var(--c2); color: #04121c; }
   #mic.busy { opacity: .6; cursor: default; }
-  @keyframes beat { 50% { box-shadow: 0 0 0 5px rgba(94,166,255,.28); } }
-  #send {
-    width: 32px; height: 32px; border-radius: 50%; border: 0;
-    background: #4c8dff; color: #fff; font: 800 16px/32px var(--font-ui);
-    cursor: pointer; display: grid; place-items: center;
-    box-shadow: 0 0 14px rgba(76,141,255,.45); transition: filter .15s, transform .12s;
-  }
-  #send:hover { filter: brightness(1.12); transform: scale(1.04); }
+  .tools #send { background: linear-gradient(100deg, var(--c2), var(--c3)); box-shadow: none; color: #05070c; font-size: 18px; font-weight: 800; }
+  .tools #send:hover { background: linear-gradient(100deg, var(--c1), var(--c2)); }
 </style>
 </head>
 <body>
-<div class="card"><div class="bar"><span class="who">You</span><span class="grip">⠿ drag</span></div>
+<div class="card"><i class="fill"></i><div class="bar" title="Drag"><span class="who">You</span></div>
   <textarea id="t" placeholder="Write or talk to Odie… Enter to keep, Esc to drop"></textarea>
   <div class="tools">
-    <button id="taste" title="Save what you marked to your taste folder, with your words as its line">♥ Taste</button>
     <button id="den" title="Keep your words on the mark and send it to the Den">⤓ Den</button>
     <span class="sp"></span>
     <span id="state"></span>
-    <button id="mic" title="Talk instead of typing (click again when you're done)">🎙</button>
+    <button id="mic" title="Talk instead of typing (click again when you're done)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg></button>
     <button id="send" title="Keep note (Enter)">→</button>
   </div>
 </div>
 <script>
 const t = document.getElementById('t'), mic = document.getElementById('mic'), state = document.getElementById('state');
-// The note box wears his mark's color meaning as a quiet tag while keeping the Antigravity obsidian glow.
+// The note box wears his mark's color meaning as a quiet tag on the Orbit box.
 { const C = { blue: ['#5ea6ff', ''], red: ['#ff5a5a', 'wrong · cut'], green: ['#4ade80', 'good · keep'], yellow: ['#ffd23f', 'look here'] };
   const [hex, means] = C[new URLSearchParams(location.search).get('color')] || C.blue, card = document.querySelector('.card'), who = document.querySelector('.who');
   card.style.setProperty('--his', hex);
@@ -82,14 +75,12 @@ let rec = null, busy = false;
 const say = s => state.textContent = s;
 document.getElementById('den').addEventListener('mousedown', e => e.preventDefault());
 document.getElementById('den').addEventListener('click', () => { if (!busy) host.noteDen(t.value.trim()); });
-document.getElementById('taste').addEventListener('mousedown', e => e.preventDefault());
-document.getElementById('taste').addEventListener('click', () => { if (!busy) host.noteTaste(t.value.trim()); });
 document.getElementById('send').addEventListener('mousedown', e => e.preventDefault());
 document.getElementById('send').addEventListener('click', () => { if (!busy) host.noteDone(t.value.trim()); });
 // The box grows with what's in it, so a long voice note is readable before he keeps it.
 function fit() {
   const keep = t.style.cssText; t.style.flex = 'none'; t.style.height = '0px'; const need = t.scrollHeight; t.style.cssText = keep;
-  const h = Math.min(340, Math.max(140, need + 34 + 44 + 28));
+  const h = Math.min(392, Math.max(190, need + 2 + 26 + 10 + 32 + 14 + 52));
   if (Math.abs(h - innerHeight) > 4) host.noteSize(h);
 }
 t.addEventListener('input', fit);

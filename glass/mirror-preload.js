@@ -13,5 +13,6 @@ contextBridge.exposeInMainWorld('host', {
   drop: t => ipcRenderer.send('drop', t),
   keys: () => ipcRenderer.send('legend-toggle'),
   lock: on => ipcRenderer.send('mirror-lock', !!on),
-  on: (ch, fn) => { if (['tools', 'mode', 'style', 'pending', 'link', 'legend', 'lock'].includes(ch)) ipcRenderer.on(ch, (_e, v) => fn(v)); },
+  resize: (k, w, h) => ipcRenderer.send('mirror-resize', k, w, h),
+  on: (ch, fn) => { if (['tools', 'mode', 'style', 'pending', 'link', 'legend', 'lock', 'usize'].includes(ch)) ipcRenderer.on(ch, (_e, v) => fn(v)); },
 });

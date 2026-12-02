@@ -18,6 +18,8 @@ public static class Scroll {
   [StructLayout(LayoutKind.Sequential)] public struct RC { public int l, t, r, b; }
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC rc);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RC v, int size);
+  [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr c);
+  static Scroll() { try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch {} } // real pixels, so the two rects below agree at 150%
   public static long Fg() { return GetForegroundWindow().ToInt64(); }
   // Lines from the glass, read on their own thread (PowerShell 5's ReadLineAsync blocks, which froze the loop).
   static System.Collections.Concurrent.ConcurrentQueue<string> inbox = new System.Collections.Concurrent.ConcurrentQueue<string>();
