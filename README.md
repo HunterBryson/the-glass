@@ -123,12 +123,13 @@ Tell your AI: *"Update the glass from GitHub and restart it."* Your open marks c
 </details>
 
 <details>
-<summary>How The Glass evolved (v1 → v4)</summary>
+<summary>How The Glass evolved (v1 → v5)</summary>
 
 - **v1:** First amber answer cards beside notes on our desktop.
 - **v2:** Smaller blue/amber glass cards landing right beside what they referred to.
 - **v3:** Speech balloons with tails pointing directly at each mark, color-coded rims (blue = you, amber = AI, green = kept).
 - **v4:** Replaced the old separate floating puck by merging every drawing tool directly into the AI's live corner card—one card that is both your tools and your AI's status anywhere on your PC. *(Want the old puck back? `GLASS_PUCK=1`.)*
+- **v5 (Orbit):** Each answer box is one dark panel with a slow light traveling its rim and the AI's name on a plate set into it. Answers break into their own separated parts by themselves (headline, headers, lists, code with Copy), you size a box by its corner, your note box wears the same look, and marks stay on their words at 125–150% scaling.
 
 </details>
 

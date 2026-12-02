@@ -68,7 +68,7 @@ const up = () => call('/state', undefined, 1500).then(() => true, () => false);
 // My words arrive from a shell, where a line break is often typed as backslash-n. Turned into real breaks here, so a list
 // reaches the glass box as a list and not one run-on line (his catch, Nov 29: every numbered list had been a jumble).
 const lines = t => typeof t === 'string' ? t.replace(/\\r\\n|\\n/g, '\n') : t;
-const act = body => call('/do', { ...body, ...(body.text != null ? { text: lines(body.text) } : {}), ...(body.note != null ? { note: lines(body.note) } : {}) }).then(j => console.log(j.id ? `on the glass (#${j.id})` : 'done'));
+const act = body => call('/do', { ...body, ...(body.text != null ? { text: lines(body.text) } : {}), ...(body.note != null ? { note: lines(body.note) } : {}) }).then(j => console.log(body.op === 'clear' ? 'cleared' : body.op === 'status' ? 'status set' : j.id ? `on the glass (#${j.id})` : 'done'));
 async function offWords(body, b) {
   if (!body.note && !body.text) return body;
   try { body.avoid = avoidNear(await cleanWords(), b); } catch {}
