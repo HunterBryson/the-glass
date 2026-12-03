@@ -6,6 +6,8 @@ A see-through layer over your Windows screen for **Claude**. Draw a box around a
 
 ![A real screenshot: notes and answers on the glass over a real desktop, two apps and a chat at once](docs/glass-hero.png)
 
+![A real screenshot: the glass over Slay the Spire 2, notes and answers right on the map](docs/glass-gaming.png)
+
 **Why it turns [The shelves](https://github.com/HunterBryson/the-shelves) into a superpower:**
 With **The shelves**, your AI knows your life. With **The glass**, it sees what you're looking at and meets you right on your screen. Together, you don't even have to explain what you're working on—tap **`Alt+Q`** with nothing marked, and your AI reads the screen in front of you, connects it to what it already knows about you, and lights up what matters.
 
@@ -26,10 +28,15 @@ You don't download installers, wire up ports, or touch a line of code.
 
 ## What The Glass actually does for you
 
-![Four moves that change how you use a computer](docs/glass-superpowers.png)
+![A real screenshot: two marks on a README in the Den, each with a question beside it](docs/glass-marks.png)
 
-- **Look at what I'm looking at (`Alt+Q`):** On a long settings screen, dashboard, or doc? Tap `Alt+Q` with nothing marked. Your AI reads the window in front of you, finds the part that actually matters, lights it up, and drops a note right beside it.
+- **Do absolutely nothing (`Alt+Q`):** Giant settings page? Dashboard? Wall of a doc? Don't mark anything, don't explain anything. Hit `Alt+Q` and lean all the way back. Your AI reads the whole window, figures out what you were about to look for, lights it up, leaves you a note right beside it, and rings the button you'll want next. You arrive. It's handled.
 - **Write and rewrite without copy-pasting:** Box or highlight a clunky paragraph and say what feels off. Your AI puts a clean rewrite right beside your mark—tap **`✓ Keep`** to write it straight into the file, **`✎ Steer`** to tweak it, or **`✕ Drop`** to toss it.
+
+  ![A real screenshot: the AI's rewrite beside the marked line, with Keep, Steer and Drop, and a steer asking for more](docs/glass-rewrite.png)
+
+  ![A real screenshot: after Keep, the new line is written into the file and the answer turns green](docs/glass-kept.png)
+
 - **Ask "dumb" questions on any confusing page:** Pull up a finance screen, insurance bill, or wall of fine print. Box three things and ask three honest questions—the answers land right beside each spot in plain English.
 - **Keep an eye on something:** Tell your AI to watch a number or status on your screen and let you know the second it changes.
 
@@ -37,23 +44,17 @@ You don't download installers, wire up ports, or touch a line of code.
 
 ## Even while you're gaming — zero alt-tabbing
 
-![A real screenshot: the glass over Slay the Spire 2, notes and answers right on the map](docs/glass-gaming.png)
-
 Most people never think to use an AI overlay in a game—until they try it once. Keep your game in borderless window mode and tap **`Alt+Q`** on a skill tree, boss map, crafting bench, or inventory screen. Your AI spots the counter item sitting in your bag, circles the safe spot on the map, or flags a wasted perk—**right over the game screen without pulling you out of the action.**
 
 ---
 
 ## The help you didn't ask for
 
-![Your AI going first—ringing the verification box and flagging a hidden paid add-on](docs/glass-gofirst.png)
-
 This is the part people don't expect to love most. Your AI doesn't wait silently to be poked: it rings the exact button you need next, walks you through tricky menus click by click, and catches sneaky fine print before you hit Continue. Setting up an account? It can handle the boring steps, grab the verification code from your email onto your clipboard, ring the input box, and leave a note right beside it—**all you do is click and paste.**
 
 ---
 
 ## Freedom from the chat window: the floating card
-
-![Your AI follows you from window to window](docs/glass-card.png)
 
 - **Never trapped in chat again:** Your AI's small corner card shows live progress while it works and turns **emerald green** the second it's done. Leave it unlocked (`🔓`) and it glides onto whichever screen you're working on; lock it to pin it in any corner.
 - **Talk from anywhere:** Tap **`Alt+A`** to drop a Quick Note right over whatever you're doing—or hit **`Win+H`** to speak it out loud with Windows dictation. Your AI answers right on your screen.
