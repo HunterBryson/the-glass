@@ -4,7 +4,7 @@
 
 A see-through layer over your Windows screen for **Claude**. Draw a box around anything in any app, ask a question, and your AI answers right beside it—or lets your AI ring the exact button you need without ever touching your mouse. *(Antigravity support is being tested next.)*
 
-![The Glass floating over a real browser and email](docs/glass-hero.png)
+![A real screenshot: notes and answers on the glass over a real desktop, two apps and a chat at once](docs/glass-hero.png)
 
 **Why it turns [The shelves](https://github.com/HunterBryson/the-shelves) into a superpower:**
 With **The shelves**, your AI knows your life. With **The glass**, it sees what you're looking at and meets you right on your screen. Together, you don't even have to explain what you're working on—tap **`Alt+Q`** with nothing marked, and your AI reads the screen in front of you, connects it to what it already knows about you, and lights up what matters.
@@ -37,7 +37,7 @@ You don't download installers, wire up ports, or touch a line of code.
 
 ## Even while you're gaming — zero alt-tabbing
 
-![Your AI co-pilot marking boss counters and safe spots right over a game](docs/glass-gaming.png)
+![A real screenshot: the glass over Slay the Spire 2, notes and answers right on the map](docs/glass-gaming.png)
 
 Most people never think to use an AI overlay in a game—until they try it once. Keep your game in borderless window mode and tap **`Alt+Q`** on a skill tree, boss map, crafting bench, or inventory screen. Your AI spots the counter item sitting in your bag, circles the safe spot on the map, or flags a wasted perk—**right over the game screen without pulling you out of the action.**
 
