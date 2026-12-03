@@ -4,9 +4,9 @@
 
 A see-through layer over your Windows screen for **Claude**. Draw a box around anything in any app, ask a question, and your AI answers right beside it—or lets your AI ring the exact button you need without ever touching your mouse. *(Antigravity support is being tested next.)*
 
-![A real screenshot: notes and answers on the glass over a real desktop, two apps and a chat at once](docs/glass-hero.png)
+![A real screenshot: notes and answers on the glass over a real desktop, two apps and a chat at once](docs/real-desktop.png)
 
-![A real screenshot: the glass over Slay the Spire 2, notes and answers right on the map](docs/glass-gaming.png)
+![A real screenshot: the glass over Slay the Spire 2, notes and answers right on the map](docs/real-spire.png)
 
 **Why it turns [The shelves](https://github.com/HunterBryson/the-shelves) into a superpower:**
 With **The shelves**, your AI knows your life. With **The glass**, it sees what you're looking at and meets you right on your screen. Together, you don't even have to explain what you're working on—tap **`Alt+Q`** with nothing marked, and your AI reads the screen in front of you, connects it to what it already knows about you, and lights up what matters.
@@ -28,14 +28,14 @@ You don't download installers, wire up ports, or touch a line of code.
 
 ## What The Glass actually does for you
 
-![A real screenshot: two marks on a README in the Den, each with a question beside it](docs/glass-marks.png)
+![A real screenshot: two marks on a README in the Den, each with a question beside it](docs/real-den-marks.png)
 
 - **Do absolutely nothing (`Alt+Q`):** Giant settings page? Dashboard? Wall of a doc? Don't mark anything, don't explain anything. Hit `Alt+Q` and lean all the way back. Your AI reads the whole window, figures out what you were about to look for, lights it up, leaves you a note right beside it, and rings the button you'll want next. You arrive. It's handled.
 - **Write and rewrite without copy-pasting:** Box or highlight a clunky paragraph and say what feels off. Your AI puts a clean rewrite right beside your mark—tap **`✓ Keep`** to write it straight into the file, **`✎ Steer`** to tweak it, or **`✕ Drop`** to toss it.
 
-  ![A real screenshot: the AI's rewrite beside the marked line, with Keep, Steer and Drop, and a steer asking for more](docs/glass-rewrite.png)
+  ![A real screenshot: the AI's rewrite beside the marked line, with Keep, Steer and Drop, and a steer asking for more](docs/real-den-rewrite.png)
 
-  ![A real screenshot: after Keep, the new line is written into the file and the answer turns green](docs/glass-kept.png)
+  ![A real screenshot: after Keep, the new line is written into the file and the answer turns green](docs/real-den-kept.png)
 
 - **Ask "dumb" questions on any confusing page:** Pull up a finance screen, insurance bill, or wall of fine print. Box three things and ask three honest questions—the answers land right beside each spot in plain English.
 - **Keep an eye on something:** Tell your AI to watch a number or status on your screen and let you know the second it changes.
