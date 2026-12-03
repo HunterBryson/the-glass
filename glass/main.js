@@ -537,6 +537,10 @@ app.on('will-quit', () => globalShortcut.unregisterAll());
 // A note gets its own small window at the click, so the keyboard never touches the glass.
 // A tied note opens beside his mark (outside it, so nothing gets covered) and travels with it.
 let noteWin = null, noteAt = null;
+// The note box's true size, kept here and never read back from Windows: at 150% every move rounds the window a pixel
+// bigger, so a box moved by its old size grew without end while he dragged it or it followed a window (his catch, Dec 2).
+let noteWH = { w: 0, h: 0 };
+const noteMoveTo = (x, y) => noteWin && !noteWin.isDestroyed() && noteWin.setBounds({ x: Math.round(x), y: Math.round(y), width: noteWH.w, height: noteWH.h });
 // pad: the clear edge around the box that holds its glow and name plate. OUT: how far the window reaches past the 8 px edge
 // that the tail and the landing spot of his words are measured from.
 const NOTE = { w: 420, h: 236, gap: 34, pad: 26 }, OUT = NOTE.pad - 8;
@@ -553,7 +557,7 @@ ipcMain.on('note-drag', (_e, k, x, y) => {
   // Screen coordinates from the page are in DIPs, same as window bounds at scale 1.
   if (k === 'start') { const b = noteWin.getBounds(); noteGrab = { ox: x - b.x, oy: y - b.y }; return; }
   if (!noteGrab) return;
-  noteWin.setPosition(Math.round(x - noteGrab.ox), Math.round(y - noteGrab.oy));
+  noteMoveTo(x - noteGrab.ox, y - noteGrab.oy);
   if (k === 'end') noteGrab = null;
 });
 ipcMain.on('note-size', (_e, h) => {
@@ -561,7 +565,7 @@ ipcMain.on('note-size', (_e, h) => {
   // Never past the edge of his screen: near the bottom, the box grows upward instead.
   const b = noteWin.getBounds(), d = screen.getDisplayMatching(b).workArea; h = Math.round(h);
   let y = b.y; if (y + h > d.y + d.height - 8) y = Math.max(d.y + 8, d.y + d.height - 8 - h);
-  noteWin.setBounds({ ...b, y, height: h });
+  noteWH.h = h; noteWin.setBounds({ x: b.x, y, width: noteWH.w, height: h });
 });
 
 function openNote(paneIdx, x, y, tie) {
@@ -575,6 +579,7 @@ function openNote(paneIdx, x, y, tie) {
   }
   nx = Math.max(b.x + 10, Math.min(nx, b.x + b.width - w - 10)); ny = Math.max(b.y + 10, Math.min(ny, b.y + b.height - h - 10));
   noteAt = { pane: paneIdx, screen: p.primary ? 'main' : 'second', x: nx, y: ny, tie, side };
+  noteWH = { w, h };
   noteWin = new BrowserWindow({
     x: nx, y: ny, width: w, height: h,
     transparent: true, frame: false, resizable: false, movable: true, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, backgroundColor: '#00000000',
@@ -960,7 +965,7 @@ async function trackLoop() {
         for (const m of pending) if (m.pane === t.pane && m.id === t.id) moveMark(m, fx, fy, shown);
         // His open note box rides along with the mark it's tied to.
         if ((mx || my) && noteWin && !noteWin.isDestroyed() && noteAt && noteAt.tie && noteAt.pane === t.pane && noteAt.tie.id === t.id) {
-          const b = noteWin.getBounds(); noteWin.setPosition(b.x + mx, b.y + my);
+          const b = noteWin.getBounds(); noteMoveTo(b.x + mx, b.y + my);
         }
       }
     }
@@ -1088,7 +1093,7 @@ function reanchor() {
     const p = panes[a.pane]; if (!p || p.win.isDestroyed()) continue;
     p.win.webContents.send('shift', { id: a.id, dx, dy, shown, s });
     for (const m of pending) if (m.pane === a.pane && m.id === a.id) moveMark(m, dx, dy, shown, s);
-    if ((mx || my) && noteWin && !noteWin.isDestroyed() && noteAt && noteAt.tie && noteAt.pane === a.pane && noteAt.tie.id === a.id) { const b = noteWin.getBounds(); noteWin.setPosition(b.x + mx, b.y + my); }
+    if ((mx || my) && noteWin && !noteWin.isDestroyed() && noteAt && noteAt.tie && noteAt.pane === a.pane && noteAt.tie.id === a.id) { const b = noteWin.getBounds(); noteMoveTo(b.x + mx, b.y + my); }
   }
 }
 // ---- Scrolling inside the window (Nov 10, his first v2 test: our chat scrolled, my underline stayed behind) ----
@@ -1325,7 +1330,7 @@ ipcMain.on('steer', async (e, localId, at, prev) => {
     }
   }
   const wa = p.d.workArea || p.d.bounds; if (noteAt.y + NOTE.h > wa.y + wa.height - 8) noteAt.y = wa.y + wa.height - 8 - NOTE.h;
-  if (noteWin) { noteWin.setBounds({ x: noteAt.x - OUT, y: noteAt.y - OUT, width: Math.max(NOTE.w, (at.w || 0) + 2 * OUT), height: NOTE.h });
+  if (noteWin) { noteWH = { w: Math.max(NOTE.w, (at.w || 0) + 2 * OUT), h: NOTE.h }; noteWin.setBounds({ x: noteAt.x - OUT, y: noteAt.y - OUT, width: noteWH.w, height: noteWH.h });
     noteWin.webContents.once('did-finish-load', () => noteWin && noteWin.webContents.executeJavaScript(`(() => { const el=document.getElementById('t'); if (!el) return; el.placeholder=${JSON.stringify(proposals.has(i * 1000 + localId) ? 'Steer my version: what should change? Type or tap the mic. Enter keeps it; ✕ on it takes it back; nothing goes until ➤' : 'Reply to keep this thread going. Type or tap the mic. Enter keeps it; ✕ on it takes it back; nothing goes until ➤')}; el.value=${JSON.stringify(prev || '')}; el.dispatchEvent(new Event('input')); })();`).catch(() => {})); }
 });
 // Write beside the file, then rename over it: a reader never sees half a file (same as tools/glass-edit.mjs).
