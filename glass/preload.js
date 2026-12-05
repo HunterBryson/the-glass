@@ -2,7 +2,6 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('host', {
   his: e => ipcRenderer.send('his', e),
   mode: m => ipcRenderer.send('mode', m),
-  drop: title => ipcRenderer.send('drop', title),
   clear: () => ipcRenderer.send('clear'),
   undo: () => ipcRenderer.send('undo'),
   removed: id => ipcRenderer.send('removed', id),
@@ -17,8 +16,6 @@ contextBridge.exposeInMainWorld('host', {
   noteDen: text => ipcRenderer.send('note-den', text),
   noteDrag: (k, x, y) => ipcRenderer.send('note-drag', k, x, y),
   noteSize: h => ipcRenderer.send('note-size', h),
-  puckOpen: on => ipcRenderer.send('puck-open', on),
-  puckDrag: (k, x, y) => ipcRenderer.send('puck-drag', k, x, y),
   onFlip: fn => ipcRenderer.on('flip', (_e, f) => fn(f)),
   cardRects: r => ipcRenderer.send('card-rects', r),
   catchMouse: on => ipcRenderer.send('catch', on),

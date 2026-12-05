@@ -219,7 +219,7 @@ body:not(.collapsed) #tools{padding-right:14px}
   <div id="tools">
     <button data-m="pen" data-tip="Pen · Alt+R">✎</button><button data-m="box" data-tip="Box: I read everything inside · Alt+S">▭</button><button data-m="ellipse" data-tip="Circle · Alt+D">◯</button><button data-m="hl" data-tip="Highlighter: exactly these words · Alt+F">▍</button><button data-m="arrow" data-tip="Arrow: this goes there · Alt+V">↗</button><button data-m="step" data-tip="Numbered steps: in this order">①</button><button data-m="hide" data-tip="Hide: blacked out of every picture I get">▦</button><button data-m="note" data-tip="Text box where you click · Alt+A">T</button>
     <span class="gap"></span>
-    <button id="t-color" data-tip="Color · Alt+C (blue this · red cut · green keep · yellow look)"><i></i></button><button id="t-undo" data-tip="Undo your last mark · Alt+W">↶</button><button id="t-keys" data-tip="Show the keys · Alt+K">⌨</button><button id="t-den" data-tip="This screen to the Den">⤓</button><button id="t-clear" data-tip="Clear the glass · Alt+E">⌫</button>
+    <button id="t-color" data-tip="Color · Alt+C (blue this · red cut · green keep · yellow look)"><i></i></button><button id="t-undo" data-tip="Undo your last mark · Alt+W">↶</button><button id="t-keys" data-tip="Show the keys · Alt+K">⌨</button><button id="t-clear" data-tip="Clear the glass · Alt+E">⌫</button>
     <span class="gap"></span>
     <button id="t-send" data-tip="Send to {{NAME}} · Alt+Q · nothing marked = look with me">➤<b></b></button>
   </div>
@@ -317,7 +317,6 @@ document.querySelectorAll('#tools [data-m]').forEach(b => b.onclick = () => host
 $('#t-color').onclick = () => { host.style({ color: ORDER[(ORDER.indexOf(T.color) + 1) % 4] }); if (T.mode === 'off') host.mode('pen'); };
 $('#t-undo').onclick = () => host.undo();
 $('#t-keys').onclick = () => host.keys();
-$('#t-den').onclick = () => host.drop('From the glass');
 $('#t-clear').onclick = () => host.clear();
 $('#t-send').onclick = () => host.send();
 document.querySelectorAll('#tools [data-tip]').forEach(b => b.title = b.dataset.tip);

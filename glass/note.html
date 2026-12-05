@@ -6,7 +6,7 @@
 <style>
   :root {
     --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-    --his: #5ea6ff; --odie: #e670d6; --ink: #edf1f7; --ink-2: #9ba5b5; --ink-3: #636d7e;
+    --his: #5ea6ff; --odie: #3fd0c0; --ink: #edf1f7; --ink-2: #9ba5b5; --ink-3: #636d7e;
   }
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
   body { padding: 26px; box-sizing: border-box; }
@@ -15,7 +15,7 @@
   @property --orb { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
   @keyframes orbit { to { --orb: 360deg; } }
   .card {
-    --c1: oklch(.80 .11 245); --c2: oklch(.70 .15 252); --c3: oklch(.65 .17 272); --c4: oklch(.66 .18 298); --head: oklch(.91 .06 248);
+    --c1: oklch(.80 .11 245); --c2: oklch(.70 .15 252); --c3: oklch(.68 .13 232); --c4: oklch(.80 .08 218); --head: oklch(.91 .06 248);
     position: relative; isolation: isolate; box-sizing: border-box; height: 100%; padding: 26px 16px 14px; border-radius: 16px;
     display: flex; flex-direction: column; gap: 10px; color: var(--ink); animation: orbit 16s steps(160) infinite; box-shadow: 0 12px 24px -10px rgba(0,0,0,.85);
   }
@@ -54,7 +54,6 @@
 <div class="card"><i class="fill"></i><div class="bar" title="Drag"><span class="who">You</span></div>
   <textarea id="t" placeholder="Write or talk to Odie… Enter to keep, Esc to drop"></textarea>
   <div class="tools">
-    <button id="den" title="Keep your words on the mark and send it to the Den">⤓ Den</button>
     <span class="sp"></span>
     <span id="state"></span>
     <button id="mic" title="Talk instead of typing (click again when you're done)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg></button>
@@ -73,8 +72,6 @@ if (new URLSearchParams(location.search).get("tie") === "1") t.placeholder = "Wh
 t.focus();
 let rec = null, busy = false;
 const say = s => state.textContent = s;
-document.getElementById('den').addEventListener('mousedown', e => e.preventDefault());
-document.getElementById('den').addEventListener('click', () => { if (!busy) host.noteDen(t.value.trim()); });
 document.getElementById('send').addEventListener('mousedown', e => e.preventDefault());
 document.getElementById('send').addEventListener('click', () => { if (!busy) host.noteDone(t.value.trim()); });
 // The box grows with what's in it, so a long voice note is readable before he keeps it.

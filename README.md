@@ -117,20 +117,21 @@ Then have your AI start listening with `node tools/glass.js stream` (or `node to
 Tell your AI: *"Update the glass from GitHub and restart it."* Your open marks come right back after the restart.
 
 **Optional add-ons & customization:**
-- **Send to a workspace (`⤓`):** Drop any mark or screen straight into [The Den](https://github.com/HunterBryson/the-den) as a card (wired automatically when you set up both builds, or manually via `denUrl` in `config.json` / `GLASS_DEN_URL`).
+- **Marks that stay put on a workspace:** with [The Den](https://github.com/HunterBryson/the-den) set up beside it (wired automatically when you set up both builds, or manually via `denUrl` in `config.json` / `GLASS_DEN_URL`), a mark on the Den stays on the words under it as you scroll and zoom. Want a mark kept on the Den? Say so in your note and your AI puts it there.
 - **Custom local voice (`🎙`):** Set `GLASS_EAR_DIR` to point at a local speech transcriber (`dump_transcribe.py`). Without it, built-in Windows dictation (`Win+H`) works right inside any note box.
 - **Name, port & face:** Set `GLASS_NAME` (default `Claude`), `GLASS_PORT` (default `7931`), or swap `glass/odie.png` for any square PNG and restart.
 
 </details>
 
 <details>
-<summary>How The Glass evolved (v1 → v5)</summary>
+<summary>How The Glass evolved (v1 → v6)</summary>
 
 - **v1:** First amber answer cards beside notes on our desktop.
 - **v2:** Smaller blue/amber glass cards landing right beside what they referred to.
 - **v3:** Speech balloons with tails pointing directly at each mark, color-coded rims (blue = you, amber = AI, green = kept).
-- **v4:** Replaced the old separate floating puck by merging every drawing tool directly into the AI's live corner card—one card that is both your tools and your AI's status anywhere on your PC. *(Want the old puck back? `GLASS_PUCK=1`.)*
+- **v4:** Replaced the old separate floating puck by merging every drawing tool directly into the AI's live corner card—one card that is both your tools and your AI's status anywhere on your PC.
 - **v5 (Orbit):** Each answer box is one dark panel with a slow light traveling its rim and the AI's name on a plate set into it. Answers break into their own separated parts by themselves (headline, headers, lists, code with Copy), you size a box by its corner, your note box wears the same look, and marks stay on their words at 125–150% scaling.
+- **v6 (the box command):** Every box your AI puts up is an answer or a question, made the same way every time. An answer has a short headline that says what happened, up to three boxed parts, and an optional question at the end in a bright box; a question stands alone in that box. The glass refuses one-line boxes (when your AI only wants you to look, the mark speaks alone), long or filler headlines and boxes with nothing under them. On The Den, marks tie straight to the words under them.
 
 </details>
 

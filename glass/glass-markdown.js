@@ -118,8 +118,8 @@
   /* ---------- shape: any text, formatted or not, reads in parts (the glass boxes, Nov 29) ----------
    *  first bold phrase -> the lead; a later paragraph's opening bold -> a sub-line; a bold-only line or # heading -> a header
    *  with its own tinted part; one long unbroken paragraph -> a few shorter ones, split only between sentences. Display only. */
-  function shape(root) {
-    var D = root.ownerDocument, kids = [].slice.call(root.children), first = true;
+  function shape(root, opts) {
+    var D = root.ownerDocument, kids = [].slice.call(root.children), first = true, quiet = !!(opts && opts.quiet);
     kids.forEach(function (p) {
       if (p.tagName !== 'P') { first = false; return; }
       var s = p.firstChild, isB = s && s.nodeName === 'STRONG', len = isB ? s.textContent.trim().length : 0;
@@ -127,7 +127,7 @@
       else if (isB && len <= 70 && !first && s.nextSibling && s.nextSibling.nodeName === 'BR') { // a bold line with its words right under it
         var h2 = D.createElement('h4'); h2.className = 'gm-h gm-h2'; h2.innerHTML = s.innerHTML.replace(/:\s*$/, '');
         p.parentNode.insertBefore(h2, p); p.removeChild(s.nextSibling); p.removeChild(s); chunk(p);
-      } else if (isB && len <= 80) {
+      } else if (isB && len <= 80 && (first || !quiet)) { // quiet (a box of a kind): only the headline and part labels are headers; a bold word in a line stays a bold word
         var d = D.createElement('div'); d.className = first ? 'gm-lead' : 'gm-sub'; d.innerHTML = s.innerHTML.replace(/:\s*$/, '');
         p.parentNode.insertBefore(d, p); p.removeChild(s);
         if (p.firstChild && p.firstChild.nodeType === 3) p.firstChild.nodeValue = p.firstChild.nodeValue.replace(/^[\s:]+/, '');

@@ -10,7 +10,6 @@ contextBridge.exposeInMainWorld('host', {
   send: () => ipcRenderer.send('send'),
   undo: () => ipcRenderer.send('undo'),
   clear: () => ipcRenderer.send('clear'),
-  drop: t => ipcRenderer.send('drop', t),
   keys: () => ipcRenderer.send('legend-toggle'),
   lock: on => ipcRenderer.send('mirror-lock', !!on),
   resize: (k, w, h) => ipcRenderer.send('mirror-resize', k, w, h),

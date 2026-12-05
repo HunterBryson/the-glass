@@ -55,15 +55,15 @@ Small text reads worse on a scaled laptop, because pictures are taken at the gla
 These builds work on both **Claude and Antigravity**, and each works on its own. Whenever your person adds another one (**Homebase**, **the glass**, **the Den**, or **the shelves**), this step connects them automatically:
 
 1. **Run `node tools/fit.mjs`.** It looks for the others beside this folder and in the user folder, plugs this build into each one it finds, and skips the rest quietly. Plugging in twice changes nothing, so run it again whenever they set up another build. Somewhere else? `--also "<folder>"`. To check without changing anything: `--check`.
-2. **If you have the glass and `fit.mjs` just wired `denUrl` into the glass's `config.json`, restart the glass** (`node tools/glass.js restart`) so the ⤓ Den button lights up on the card. (No settings-file edits needed—both Claude and Antigravity read `config.json` directly.) If the terminal blocks a path outside this folder, `node tools/fit.mjs --line` prints one command for your person to run.
-3. **Show them what's new, don't describe it.** The new click on Homebase's left rail or ⤓ Den on the glass card: circle or point at it on their screen (`point-at` or `box`) and say in one line what it does.
+2. **If you have the glass and `fit.mjs` just wired `denUrl` into the glass's `config.json`, restart the glass** (`node tools/glass.js restart`) so its marks on the Den tie to the words under them. (No settings-file edits needed—both Claude and Antigravity read `config.json` directly.) If the terminal blocks a path outside this folder, `node tools/fit.mjs --line` prints one command for your person to run.
+3. **Show them what's new, don't describe it.** The new click on Homebase's left rail, or a mark on the Den that stays on its words: circle or point at it on their screen (`point-at` or `box`) and say in one line what it does.
 
 What fitting does, pair by pair:
 
 | These two | What they get |
 |---|---|
 | Homebase + the Den | The Den one click away on Homebase's left rail, and a way back to Homebase in the Den |
-| The glass + the Den | ⤓ Den on their card: what they mark goes onto the table as a card, and `den.js point` circles a card on their real screen |
+| The glass + the Den | A mark on the Den stays on the words under it as they scroll and zoom, and `den.js point` circles a card on their real screen |
 | The glass + Homebase | Nothing extra to wire: they box any line of your memory on Homebase, and you fix it in place |
 | The shelves + Homebase | Homebase draws the shelves folder as a live web with word-by-word diffs and one-tap flags |
 
@@ -146,7 +146,7 @@ When something breaks, or you fix something yourself, or they wish it worked dif
 
 ## Names, ports and privacy
 
-- `den` and `drop` (and ⤓ on your card, which only shows when a Den is set) send to a workspace that only exists if `GLASS_DEN_URL` is set. Without it, don't use them.
+- The Den only exists if `GLASS_DEN_URL` is set (`fit.mjs` sets it). Without it, the glass makes no Den calls. To keep a mark on the Den, put the close-up from their send on it yourself.
 
 - Your name on your card and answers comes from `GLASS_NAME` (default "Claude"). The face is Odie's, the AI it was built with; replace `glass/odie.png` with your own if you like.
 - The glass listens on `127.0.0.1:7931` (`GLASS_PORT` changes it). One glass per PC at a time.

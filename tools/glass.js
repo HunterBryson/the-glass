@@ -19,11 +19,9 @@
 //   node tools/glass.js steps "name|note" "name|note" ...      a walkthrough: ring, wait for their click there, next
 //   node tools/glass.js propose <#|"phrase"> "new text" [--file f --old "exact text in f"]   my version over it, Keep/Drop
 //   node tools/glass.js watch <#|"phrase"|x1 y1 x2 y2> [--label t] [--every 60] [--above N|--below N]   ping on change
-//   node tools/glass.js den <#> ["note"]                 their mark into the Den (only with GLASS_DEN_URL): a picture of exactly it, its words, the note
 //   node tools/glass.js answer <#> "text"               my answer beside their mark #, tied to it, moving with it
 //   node tools/glass.js say "text"                      a bubble by my cursor that fades
 //   node tools/glass.js clear [ai|theirs|all|<id>]      ai = your marks (the default), theirs = their marks (odie|hunter still work)
-//   node tools/glass.js drop "<title>" [main|second]    put the marked screen on the Den table (only with GLASS_DEN_URL)
 //   node tools/glass.js stream                         the watch that never ends: run it under your Monitor tool, one block per send
 //   node tools/glass.js wait [--min N]                  the older watch: wait for one send, print it, exit (unread sends come first)
 //   node tools/glass.js last                          their last send again, read fresh
@@ -41,6 +39,18 @@ const BASE = `http://127.0.0.1:${Number(process.env.GLASS_PORT) || 7931}`;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const glassDir = path.join(here, '..', 'glass');
 const [cmd, ...a] = process.argv.slice(2);
+// The glass box command (Dec 5, his yes): every box of mine is an answer or an ask, made the same way every time,
+// because the boxes I shaped by hand came out three different ways in one chat.
+//   (default) an answer: a short headline that says the result, then up to three parts, each a bold-only label line
+//             with up to three bullets, each in its own box. A last line "? question" ends it in the bright question box.
+//   --ask     one question alone, in the Den's bright question box.
+// The command says no instead of drawing a box that breaks the shape (nothing goes up, it tells me why):
+//   a one-line box (the mark speaks alone: drop the note), a headline over 70 letters, a filler headline ("Done", "Got it"),
+//   more than three parts or three bullets in one, an ask that isn't one question, and a box with no mark under it (note).
+//   --check   shows me how the box will come out and what it breaks, and draws nothing.
+// The kind rides as a first line "::kind" that the glass reads and strips (makeCard in glass.html), so it survives a restart.
+let KIND = null; { const i = a.indexOf('--ask'); if (i >= 0) { a.splice(i, 1); KIND = 'ask'; } const j = a.indexOf('--answer'); if (j >= 0) a.splice(j, 1); }
+let CHECK = false; { const i = a.indexOf('--check'); if (i >= 0) { a.splice(i, 1); CHECK = true; } }
 const flag = (k, d) => { const i = a.indexOf('--' + k); if (i < 0) return d; const v = a[i + 1]; a.splice(i, 2); return v; };
 const num = v => { const n = Number(v); if (!Number.isFinite(n)) throw new Error(`not a number: ${v}`); return n; };
 
@@ -68,6 +78,64 @@ const up = () => call('/state', undefined, 1500).then(() => true, () => false);
 // My words arrive from a shell, where a line break is often typed as backslash-n. Turned into real breaks here, so a list
 // reaches the glass box as a list and not one run-on line (his catch, Nov 29: every numbered list had been a jumble).
 const lines = t => typeof t === 'string' ? t.replace(/\\r\\n|\\n/g, '\n') : t;
+// Every box of mine arrives in the shape the glass reads (Dec 5), here in the one place all my words pass through:
+//  - a plain note gets its first sentence as the bold headline and the rest as its body (one thought: headline + a line);
+//  - every bold-only line after the headline starts its own paragraph, so the glass makes it a part with its own box.
+//    Written with single line breaks, a part's header was glued into the headline's paragraph and showed as a second,
+//    smaller header with its bullets loose under it: the "header and then a second header" he couldn't read.
+// The glass's own renderer (glass-markdown.js shape()) is unchanged since Nov 29; this only feeds it what it expects.
+const shaped = t => {
+  if (typeof t !== 'string') return t; let s = t.trim(); if (!s) return t;
+  if (!/^(\*\*|#)/.test(s)) { const m = s.match(/^([\s\S]+?[.!?:])(\s+|$)([\s\S]*)$/); s = m ? '**' + m[1].replace(/:$/, '').replace(/\*\*/g, '') + '**' + (m[3] ? '\n' + m[3] : '') : '**' + s + '**'; }
+  const L = s.split('\n'), out = [];
+  L.forEach((l, i) => { if (i > 0 && /^\*\*[^*]+\*\*:?\s*$/.test(l.trim()) && out.length && out[out.length - 1].trim() !== '') out.push(''); out.push(l); });
+  return out.join('\n');
+};
+const flat = t => t.replace(/^#{1,4}\s+/gm, '').replace(/\*\*|__/g, '').replace(/^\s*[-*•]\s+/gm, '').replace(/\s*\n+\s*/g, ' ').trim();
+const FILLER = /^(done|got it|on it|sure|ok|okay|yes|yep|yup|fixed|good call|good catch|right|will do|noted|absolutely|great|nice|perfect|you'?re right|here you go|all set)$/i;
+// What breaks the shape, in plain words, or [] when the box is fine.
+function vet(kind, s) {
+  const bad = [], L = s.split('\n').map(l => l.trim()).filter(Boolean);
+  if (kind === 'ask') {
+    const q = (s.match(/\?/g) || []).length;
+    if (q !== 1 || !s.trim().endsWith('?')) bad.push('an ask is one question, ending in "?"');
+    if (s.length > 200) bad.push('an ask is short (under 200 letters; it has ' + s.length + ')');
+    return bad;
+  }
+  const head = (L[0] || '').replace(/\*\*/g, '').trim();
+  if (L.length < 2) bad.push('a one-line box: let the mark speak alone (drop the note), or give it a part or a line under the headline');
+  if (head.length > 70) bad.push('the headline is ' + head.length + ' letters; keep it under 70 so it shows big');
+  const first = head.split(/[.!,—;]/)[0].trim();
+  if (FILLER.test(first)) bad.push('the headline opens with "' + first + '"; say what changed instead');
+  const asks = L.filter(l => /^\?\s/.test(l));
+  if (asks.length > 1) bad.push('one question at the end, not ' + asks.length);
+  if (asks.length === 1 && !/^\?\s/.test(L[L.length - 1])) bad.push('the "? question" line goes last');
+  let parts = 0, bullets = 0, label = 'the top';
+  for (const l of L.slice(1)) {
+    if (/^\*\*[^*]+\*\*:?$/.test(l)) { parts++; bullets = 0; label = l.replace(/\*\*|:$/g, ''); continue; }
+    if (/^[-*•]\s/.test(l) && ++bullets === 4) bad.push('"' + label + '" has more than three bullets');
+  }
+  if (parts > 3) bad.push(parts + ' parts; three at most');
+  return bad;
+}
+function preview(kind, s) {
+  if (kind === 'ask') return '  ASK  ' + s;
+  return s.split('\n').filter(l => l.trim()).map((l, i) => {
+    const t = l.trim();
+    if (i === 0) return '  HEADLINE  ' + t.replace(/\*\*/g, '');
+    if (/^\*\*[^*]+\*\*:?$/.test(t)) return '  PART  ' + t.replace(/\*\*|:$/g, '');
+    if (/^\?\s/.test(t)) return '  ASK  ' + t.slice(2);
+    return '      ' + t;
+  }).join('\n');
+}
+const boxed = t => {
+  if (typeof t !== 'string' || !t.trim() || /^::(point|answer|ask)\n/.test(t)) return t;
+  const kind = KIND || 'answer', s = kind === 'ask' ? flat(t) : shaped(t), bad = vet(kind, s);
+  if (CHECK) { console.log((kind === 'ask' ? 'an ask' : 'an answer') + ':\n' + preview(kind, s) + '\n' + (bad.length ? 'would be refused:\n  - ' + bad.join('\n  - ') : 'fine: it would go up as shown')); process.exit(bad.length ? 1 : 0); }
+  if (bad.length) throw new Error('nothing went up, the box breaks the shape:\n  - ' + bad.join('\n  - ') + '\n  (--check shows how a box will come out)');
+  return '::' + kind + '\n' + s;
+};
+const mine = (body, k) => ['status', 'say'].includes(body.op) ? lines(body[k]) : boxed(lines(body[k]));
 const act = body => call('/do', { ...body, ...(body.text != null ? { text: lines(body.text) } : {}), ...(body.note != null ? { note: lines(body.note) } : {}) }).then(j => console.log(body.op === 'clear' ? 'cleared' : body.op === 'status' ? 'status set' : j.id ? `on the glass (#${j.id})` : 'done'));
 async function offWords(body, b) {
   if (!body.note && !body.text) return body;
@@ -134,7 +202,7 @@ function findPhrase(words, phrase) {
 async function cleanWords(which = 'all') {
   const st = await call('/state');
   const shots = (await call('/shot', { which, clean: true })).shots;
-  shots.forEach(s => { const d = st.displays.find(d => (d.primary ? 'main' : 'second') === s.screen); if (d) s.bounds = d.bounds; });
+  shots.forEach(s => { const d = st.displays.find(d => (d.name || (d.primary ? 'main' : 'second')) === s.screen); if (d) s.bounds = d.bounds; });
   return wordsOf(shots);
 }
 // Buttons, links and fields by name (UI Automation), else the words on screen (OCR). Screen pixels.
@@ -335,9 +403,8 @@ try {
     case 'state': {
       if (!(await up())) { console.log('the glass is down'); break; }
       const s = await call('/state');
-      console.log(s.displays.map(d => `${d.primary ? 'main' : 'second'}: x ${d.bounds.x}..${d.bounds.x + d.bounds.width - 1}, y ${d.bounds.y}..${d.bounds.y + d.bounds.height - 1}, scale ${d.scale}`).join('\n'));
+      console.log(s.displays.map(d => `${d.name || (d.primary ? 'main' : 'second')}: x ${d.bounds.x}..${d.bounds.x + d.bounds.width - 1}, y ${d.bounds.y}..${d.bounds.y + d.bounds.height - 1}, scale ${d.scale}`).join('\n'));
       if (s.card) console.log(`the card (your face, what you're saying, and their tools along its bottom): x ${s.card.x}..${s.card.x + s.card.width}, y ${s.card.y}..${s.card.y + s.card.height}`);
-      if (s.puck) console.log(`puck (the round face): around ${Math.round(s.puck.x + s.puck.width - 32)},${Math.round(s.puck.y + s.puck.height / 2)}`);
       if (s.link) console.log(s.link === 'off' ? 'watch: nobody is watching (the card says Not connected)' : 'watch: an AI is watching (the card shows connected)');
       const his = s.events.filter(e => e.who === 'hunter'); if (his.length) console.log('\nfrom them:\n' + his.map(describe).join('\n'));
       break;
@@ -350,7 +417,7 @@ try {
     case 'box': { const b = { x1: num(a[0]), y1: num(a[1]), x2: num(a[2]), y2: num(a[3]) }; await act(await offWords({ op: 'box', ...b, note: a[4] }, b)); break; }
     case 'underline': { const x1 = num(a[0]), x2 = num(a[1]), y = num(a[2]); await act(await offWords({ op: 'underline', x1, x2, y, note: a[3] }, { x1, y1: y - 20, x2, y2: y })); break; }
     case 'arrow': { const p = a.slice(0, 4).map(num); await act(await offWords({ op: 'arrow', x1: p[0], y1: p[1], x2: p[2], y2: p[3], note: a[4] }, { x1: p[2] - 10, y1: p[3] - 10, x2: p[2] + 10, y2: p[3] + 10 })); break; }
-    case 'note': { const x = num(a[0]), y = num(a[1]); await act(await offWords({ op: 'note', x, y, text: a[2] }, { x1: x, y1: y, x2: x + 280, y2: y + 80 })); break; }
+    case 'note': { if (!a.includes('--loose-test')) throw new Error('nothing went up: a box needs a mark under it. Use mark "words" "note", box/circle with a note, or answer his mark.'); a.splice(a.indexOf('--loose-test'), 1); const x = num(a[0]), y = num(a[1]); await act(await offWords({ op: 'note', x, y, text: a[2] }, { x1: x, y1: y, x2: x + 280, y2: y + 80 })); break; }
     case 'status': await act({ op: 'status', to: num(String(a[0]).replace('#', '')), state: a[1] || 'working', text: a[2] }); break;
     case 'find': {
       const hits = findPhrase(await cleanWords(a[1] || 'all'), a[0] || '');
@@ -365,7 +432,13 @@ try {
       break;
     }
     case 'mark': {
-      // Mark by meaning: find the words on their screen and box them, with my note tied to them (and off the words around them).
+      // Mark by meaning: find the words on their screen and box them, with the note tied to them (and off the words around them).
+      // With a Den set, ask it first: it knows where its own words sit on the screen and slides them into view.
+      const denUrl = (process.env.GLASS_DEN_URL || process.env.DEN_URL || '').replace(/[/]$/, '');
+      if (denUrl && !flag('screen')) { try {
+        const j = await fetch(`${denUrl}/api/surface/find?show=1&text=${encodeURIComponent(a[0] || '')}`, { signal: AbortSignal.timeout(5000) }).then(x => x.json());
+        if (j.found && j.shown) { const b = { x1: j.x1 - 6, y1: j.y1 - 5, x2: j.x2 + 6, y2: j.y2 + 5 }; await act(await offWords({ op: 'box', ...b, note: a[1] }, b)); console.log(`on the Den, sheet ${j.item}`); break; }
+      } catch {} }
       const nth = Number(flag('nth', 1)), markWords = await cleanWords(flag('screen', 'all')), hits = findPhrase(markWords, a[0] || '');
       if (!hits.length) { console.log(`not on their screen: "${a[0]}"`); process.exitCode = 1; break; }
       const h = hits[Math.min(hits.length, Math.max(1, nth)) - 1], how = flag('as', h.lines > 1 ? 'box' : 'underline'), avoid = avoidNear(markWords, h);
@@ -453,7 +526,6 @@ try {
       console.log(`watching #${j.id} every ${every}s; you'll hear from me when it changes`);
       break;
     }
-    case 'den': await act({ op: 'den', to: num(String(a[0]).replace('#', '')), note: a[1] || '' }); break;
     case 'answer': {
       const st8 = ['done', 'you', 'working'].find(s => { const i = a.indexOf('--' + s); if (i >= 0) a.splice(i, 1); return i >= 0; });
       const to = num(String(a[0]).replace('#', '')); let avoid;
@@ -482,7 +554,6 @@ try {
     }
     case 'say': await act({ op: 'say', text: a[0] || '' }); break;
     case 'clear': { const w = ({ ai: 'odie', mine: 'odie', theirs: 'hunter', them: 'hunter' })[a[0]] || a[0] || 'odie'; await act(/^\d+$/.test(w) ? { op: 'clear', id: Number(w) } : { op: 'clear', who: w }); break; }
-    case 'drop': { const r = await call('/drop', { title: a[0] || 'From the glass', which: a[1] === 'second' ? 'second' : 'primary' }, 30000); r.results.forEach(x => console.log(x.out || x.file)); break; }
     case 'stream': {
       // The watch that never ends: one block per send, printed as it lands, and it keeps listening.
       // Run it under the Monitor tool: every printed block wakes the chat and the watch stays up (30 minutes at most,
